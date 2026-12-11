@@ -1,10 +1,10 @@
--- @description Import new enUS reference region matching.lua
+-- @description Import new enUS reference region matching
 -- @author MarceAudio
 -- @version 1.0
--- @changelog 
--- Importar audios nuevos a regiones asignadas a render
--- Copia los audios a la carpeta de media del proyecto
--- Los ubica en el track "enUS reference new" al inicio de la región con el mismo nombre
+-- @changelog
+--   Importar audios nuevos a regiones asignadas a render.
+--   Copia los audios a la carpeta de media del proyecto.
+--   Los ubica en el track "enUS reference new" al inicio de la región con el mismo nombre.
 
 local NEW_TRACK_NAME   = "enUS reference new"
 local PREFIX_LEN       = 4
