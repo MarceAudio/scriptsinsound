@@ -1,4 +1,4 @@
--- @description Ajuste de Loudness (Under / Above) con GUI Moderna
+-- @description Ajuste de Loudness under / above threshold por item
 -- @author MarceAudio
 -- @version 2.0
 -- @changelog 
