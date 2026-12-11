@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="cc87c737a1c45cdf784a88003f4829170da7094a">
+<index version="1" name="scriptsinsound" commit="b810f1efc2470313ff43707d7052c2dffea98271">
   <category name="Items">
-    <reapack name="Items Dynamic Range Adjustment.lua" type="script" desc="Ajuste de Loudness under / above threshold por item">
+    <reapack name="Items Dynamic Range Adjustment.lua" type="script" desc="Items Dynamic Range Adjustment">
       <version name="1.0" author="MarceAudio" time="2026-12-11T16:36:17Z">
         <changelog><![CDATA[Agrega cuadro de dialogo con umbrales y destinos independientes para items bajos y fuertes.
 Si se dejan vacios los campos de un grupo, ese grupo no se modifica.
