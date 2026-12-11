@@ -1,4 +1,4 @@
--- @description Ajuste de Loudness under / above threshold por item
+-- @description Items Dynamic Range Adjustment
 -- @author MarceAudio
 -- @version 2.0
 -- @changelog 
