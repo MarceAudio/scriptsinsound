@@ -2,8 +2,7 @@
 -- @author MarceAudio
 -- @version 2.0
 -- @changelog 
---  Sintetiza umbral y destino en un unico valor por campo (Under y Above).
---  Nueva interfaz grafica moderna dibujada con gfx (modo oscuro, bordes redondeados y atajos de teclado).
+--  Permite seleccionar dos valores de LUFS de umbral y sube y baja todos los items por debajo o por encima del mismo, y los lleva a ese valor
 --  Requiere la extension SWS (2.12.1 o superior).
 
 local FORCE_MONO     = false   -- true = tratar TODOS los items como mono
