@@ -2,7 +2,7 @@
 -- @author MarceAudio
 -- @version 2.0
 -- @changelog 
---  Permite seleccionar dos valores de LUFS de umbral y sube y baja todos los items por debajo o por encima del mismo, y los lleva a ese valor
+--  Permite seleccionar dos valores de LUFS de umbral y sube y baja todos los items por debajo o por encima del mismo, y los lleva a ese valor. Si el campo queda vacio, ignora dicho umbral
 --  Requiere la extension SWS (2.12.1 o superior).
 
 local FORCE_MONO     = false   -- true = tratar TODOS los items como mono
