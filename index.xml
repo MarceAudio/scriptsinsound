@@ -1,14 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="af3af6ee159a0554693c47627009696f183311d9">
+<index version="1" name="scriptsinsound" commit="cc87c737a1c45cdf784a88003f4829170da7094a">
   <category name="Items">
-    <reapack name="Items a -30 LUFS.lua" type="script" desc="Items a -30LUFS.lua">
-      <version name="1.0" author="MarceAudio" time="2026-12-11T16:19:28Z">
-        <changelog><![CDATA[Mide el LUFS-I de los items seleccionados y sube a -30 los que esten por debajo de este valor. 
-Requiere la extension SWS (2.12.1 o superior).
-SWS mide en stereo lo que da +3 LU sobre una medicion mono. Si la fuente es mono, se descuenta.]]></changelog>
-        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/c26b4dc09ae50d32f54e6fea3b0c1534a91e9d29/Items/Items%20a%20-30%20LUFS.lua</source>
-      </version>
-    </reapack>
     <reapack name="Items Dynamic Range Adjustment.lua" type="script" desc="Ajuste de Loudness under / above threshold por item">
       <version name="1.0" author="MarceAudio" time="2026-12-11T16:36:17Z">
         <changelog><![CDATA[Agrega cuadro de dialogo con umbrales y destinos independientes para items bajos y fuertes.
