@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="4f445feadecda985aa4e7aa365a9e13642947acc">
-  <category name="Example">
+<index version="1" name="scriptsinsound" commit="64a364987ed3d2b0e1e2149f9f839df2efa6c690">
+  <category name="Example/Items">
     <reapack name="Items a -30 LUFS.lua" type="script" desc="Items a -30LUFS.lua">
-      <version name="1.0" author="MarceAudio" time="2026-12-11T16:01:27Z">
+      <version name="1.0" author="MarceAudio" time="2026-12-11T16:04:22Z">
         <changelog><![CDATA[Mide el LUFS-I de los items seleccionados y sube a -30 los que esten por debajo de este valor. 
 Requiere la extension SWS (2.12.1 o superior).
 SWS mide en stereo lo que da +3 LU sobre una medicion mono. Si la fuente es mono, se descuenta.]]></changelog>
-        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/155f4bb4e1b56564b6975a1303108e703c4cb63b/Example/Items%20a%20-30%20LUFS.lua</source>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/6a7faa99810a1c8c73823d577ad648d1ac8419ca/Example/Items/Items%20a%20-30%20LUFS.lua</source>
       </version>
     </reapack>
   </category>
