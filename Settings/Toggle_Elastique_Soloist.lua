@@ -1,9 +1,9 @@
--- @description Toggle_Elastique_Soloist.lua
+-- @description Toggle_Elastique_Soloist
 -- @author MarceAudio
 -- @version 1.0
 -- @changelog 
--- Boton de toggle para que se encienda el algoritmo de stretch: élastique 3.3.3 Soloist + Speech + Tonal optimized
--- Requiere la extension SWS (2.12.1 o superior).
+--   Boton de toggle para que se encienda el algoritmo de stretch: élastique 3.3.3 Soloist + Speech + Tonal optimized
+--   Requiere la extension SWS (2.12.1 o superior).
 
 local EXT = "MancuElastiqueToggle"
 
