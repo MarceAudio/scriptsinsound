@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="106127adb84807024888a39ba7e1b9f101f92388">
+<index version="1" name="scriptsinsound" commit="7817fdac519752a5655388bf223b96be40375acb">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -61,6 +61,15 @@ El orden es el orden de los tracks en el archivo.]]></changelog>
 9) Los tracks que tengan "ALT" en el nombre (ALT, ALT.dup1, ALTs...) se mutean, se mueven dentro de la carpeta VO LOC debajo de "LOC Raw" y se ocultan del TCP.
 10) Crea regiones a partir de los items del track "enUS reference" (mismo nombre, posición y duración) y agrega la carpeta "VO LOC" a la render matrix de cada una.]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/321159771f8b73bb2ee3484a17a9bbe06f886c08/Organization/Reorganizar_sesiones_externas.lua</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="Settings">
+    <reapack name="Toggle_Elastique_Soloist.lua" type="script" desc="Toggle_Elastique_Soloist">
+      <version name="1.0" author="MarceAudio" time="2026-12-14T12:43:10Z">
+        <changelog><![CDATA[Boton de toggle para que se encienda el algoritmo de stretch: élastique 3.3.3 Soloist + Speech + Tonal optimized
+Requiere la extension SWS (2.12.1 o superior).]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/7817fdac519752a5655388bf223b96be40375acb/Settings/Toggle_Elastique_Soloist.lua</source>
       </version>
     </reapack>
   </category>
