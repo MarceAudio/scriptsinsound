@@ -1,13 +1,12 @@
--- @description Layout_Tracks_Aplicar.lua
+-- @description Layout_Tracks_Aplicar
 -- @author MarceAudio
 -- @version 1.0
 -- @changelog 
--- Aplica el layout guardado (ver Layout_Tracks_Guardar.lua) a los tracks de la sesión actual que tengan el mismo nombre.
--- Los tracks que no existen en el layout guardado no se tocan (y no se crean tracks nuevos).
--- Si hay nombres repetidos, se matchean por orden de aparición (1ro con 1ro, 2do con 2do...).
--- Además asegura que el Master tenga como única salida de hardware la salida 1.
+--   Aplica el layout guardado (ver Layout_Tracks_Guardar.lua) a los tracks de la sesión actual que tengan el mismo nombre.
+--   Los tracks que no existen en el layout guardado no se tocan (y no se crean tracks nuevos).
+--   Si hay nombres repetidos, se matchean por orden de aparición (1ro con 1ro, 2do con 2do...).
+--   Además asegura que el Master tenga como única salida de hardware la salida 1.
 
--- Qué aplicar
 local APPLY_ORDER   = true
 local APPLY_HEIGHT  = true
 local APPLY_MUTE    = true
