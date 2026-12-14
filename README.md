@@ -1,6 +1,6 @@
 # MarceAudio scriptsinsound
 
-Scripts utiles para trabajar como editor de audio
+Scripts utiles para trabajar como editor de audio, hechos con IA
 
 ```xml
 <index version="1" name="scriptsinsound">
