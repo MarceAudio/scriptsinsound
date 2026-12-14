@@ -1,28 +1,19 @@
 -- @description Reorganizar sesiones externas
 -- @author MarceAudio
 -- @version 1.0
--- @changelog 
--- Script de Reaper que:
---   1) Copia los items del track "VO LOC" (el que NO es carpeta, el que tiene items)
---      a los tracks "RX Edits" y "LOC Raw" (dentro de la carpeta "VO LOC").
---   2) Copia los items del track "ALTs" ubicado justo debajo de ese "VO LOC" al track
---      "ALTs" que está dentro de la carpeta "VO LOC".
+-- @changelog
+--   Script de Reaper que:
+--   1) Copia los items del track "VO LOC" (el que NO es carpeta, el que tiene items) a los tracks "RX Edits" y "LOC Raw" (dentro de la carpeta "VO LOC").
+--   2) Copia los items del track "ALTs" ubicado justo debajo de ese "VO LOC" al track "ALTs" que está dentro de la carpeta "VO LOC".
 --   3) Borra los tracks originales "VO LOC" (el de items) y "ALTs" (el de afuera).
---   4) Busca el primer track cuyos items tengan nombres que empiecen con números
---      (ej: "0322...") y lo renombra a "enUS reference".
+--   4) Busca el primer track cuyos items tengan nombres que empiecen con números (ej: "0322...") y lo renombra a "enUS reference".
 --   5) Borra todos los inserts de FX de todos los tracks (incluye ReaSurroundPan).
---   6) Si existe el track "RX Monitor", lo mueve debajo de "RX Edits" y convierte
---      "RX Edits" en carpeta que lo contiene. Intenta insertar el FX "RX 12 Monitor"
---      en "RX Monitor".
+--   6) Si existe el track "RX Monitor", lo mueve debajo de "RX Edits" y convierte "RX Edits" en carpeta que lo contiene. Intenta insertar el FX "RX 12 Monitor" en "RX Monitor".
 --   7) Mutea y oculta (TCP y mixer) los tracks "LOC Raw" y "ALTs" (destino).
 --   8) Setea la altura de todos los tracks a TRACK_HEIGHT (px).
---   9) Los tracks que tengan "ALT" en el nombre (ALT, ALT.dup1, ALTs...) se mutean,
---      se mueven dentro de la carpeta VO LOC debajo de "LOC Raw" y se ocultan del TCP.
---  10) Crea regiones a partir de los items del track "enUS reference" (mismo nombre,
---      posición y duración) y agrega la carpeta "VO LOC" a la render matrix de cada una.
+--   9) Los tracks que tengan "ALT" en el nombre (ALT, ALT.dup1, ALTs...) se mutean, se mueven dentro de la carpeta VO LOC debajo de "LOC Raw" y se ocultan del TCP.
+--   10) Crea regiones a partir de los items del track "enUS reference" (mismo nombre, posición y duración) y agrega la carpeta "VO LOC" a la render matrix de cada una.
 
--- Altura (en píxeles) que se les da a los tracks al final. Si te siguen
--- quedando chicos o grandes, cambiá solo este número.
 local TRACK_HEIGHT = 80
 
 local LOG = {}
