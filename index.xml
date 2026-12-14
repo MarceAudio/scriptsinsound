@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="d55ade52df688a6cb81594d280629cc30e3a77aa">
+<index version="1" name="scriptsinsound" commit="106127adb84807024888a39ba7e1b9f101f92388">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -23,6 +23,44 @@ Requiere la extension SWS (2.12.1 o superior).]]></changelog>
 Nueva interfaz grafica moderna dibujada con gfx (modo oscuro, bordes redondeados y atajos de teclado).
 Requiere la extension SWS (2.12.1 o superior).]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/b4d1e02f9fb48842760d64487db120968b91cbdd/Items/Items%20Dynamic%20Range%20Adjustment.lua</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="Organization">
+    <reapack name="Layout_Tracks_Aplicar.lua" type="script" desc="Layout_Tracks_Aplicar">
+      <version name="1.0" author="MarceAudio" time="2026-12-14T12:30:16Z">
+        <changelog><![CDATA[Aplica el layout guardado (ver Layout_Tracks_Guardar.lua) a los tracks de la sesión actual que tengan el mismo nombre.
+Los tracks que no existen en el layout guardado no se tocan (y no se crean tracks nuevos).
+Si hay nombres repetidos, se matchean por orden de aparición (1ro con 1ro, 2do con 2do...).
+Además asegura que el Master tenga como única salida de hardware la salida 1.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/106127adb84807024888a39ba7e1b9f101f92388/Organization/Layout_Tracks_Aplicar.lua</source>
+      </version>
+    </reapack>
+    <reapack name="Layout_Tracks_Guardar.lua" type="script" desc="Layout_Tracks_Guardar">
+      <version name="1.0" author="MarceAudio" time="2026-12-14T12:29:44Z">
+        <changelog><![CDATA[Guarda el layout de los tracks de la sesión actual en un archivo de texto
+(<carpeta de recursos de Reaper>/Data/MancuLayoutTracks.txt).
+Cada vez que se ejecuta sobreescribe el layout anterior.
+Por track: nombre, altura, mute, visible en TCP, visible en mixer, record arm, volumen,
+track padre (si está dentro de una folder) e inserts (FX) con su estado on/off.
+El orden es el orden de los tracks en el archivo.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/d0b430f44523cdcb17858910ce85bb16adbe2ceb/Organization/Layout_Tracks_Guardar.lua</source>
+      </version>
+    </reapack>
+    <reapack name="Reorganizar_sesiones_externas.lua" type="script" desc="Reorganizar sesiones externas">
+      <version name="1.0" author="MarceAudio" time="2026-12-14T12:29:03Z">
+        <changelog><![CDATA[Script de Reaper que:
+1) Copia los items del track "VO LOC" (el que NO es carpeta, el que tiene items) a los tracks "RX Edits" y "LOC Raw" (dentro de la carpeta "VO LOC").
+2) Copia los items del track "ALTs" ubicado justo debajo de ese "VO LOC" al track "ALTs" que está dentro de la carpeta "VO LOC".
+3) Borra los tracks originales "VO LOC" (el de items) y "ALTs" (el de afuera).
+4) Busca el primer track cuyos items tengan nombres que empiecen con números (ej: "0322...") y lo renombra a "enUS reference".
+5) Borra todos los inserts de FX de todos los tracks (incluye ReaSurroundPan).
+6) Si existe el track "RX Monitor", lo mueve debajo de "RX Edits" y convierte "RX Edits" en carpeta que lo contiene. Intenta insertar el FX "RX 12 Monitor" en "RX Monitor".
+7) Mutea y oculta (TCP y mixer) los tracks "LOC Raw" y "ALTs" (destino).
+8) Setea la altura de todos los tracks a TRACK_HEIGHT (px).
+9) Los tracks que tengan "ALT" en el nombre (ALT, ALT.dup1, ALTs...) se mutean, se mueven dentro de la carpeta VO LOC debajo de "LOC Raw" y se ocultan del TCP.
+10) Crea regiones a partir de los items del track "enUS reference" (mismo nombre, posición y duración) y agrega la carpeta "VO LOC" a la render matrix de cada una.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/321159771f8b73bb2ee3484a17a9bbe06f886c08/Organization/Reorganizar_sesiones_externas.lua</source>
       </version>
     </reapack>
   </category>
