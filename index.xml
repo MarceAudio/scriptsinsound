@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="8c1a94f645053a104ca16551b304c764fb54c1e7">
+<index version="1" name="scriptsinsound" commit="1d2b3aafe68c21d606040a9fb590b4a45373bbc6">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -11,6 +11,14 @@ Los ubica en el track "enUS reference new" al inicio de la región con el mismo 
     </reapack>
   </category>
   <category name="Items">
+    <reapack name="Auto-fit items to region lenght.lua" type="script" desc="Auto-fit items to region lenght">
+      <version name="1.0" author="MarceAudio" time="2026-12-14T14:48:09Z">
+        <changelog><![CDATA[Si el final de un ítem seleccionado se pasa del final de la región
+en la que empieza, el script ajusta (time-stretch) el final del ítem
+para que encaje justo dentro de la región, manteniendo fijo el inicio.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/1d2b3aafe68c21d606040a9fb590b4a45373bbc6/Items/Auto-fit%20items%20to%20region%20lenght.lua</source>
+      </version>
+    </reapack>
     <reapack name="Items Dynamic Range Adjustment.lua" type="script" desc="Items Dynamic Range Adjustment">
       <version name="1.0" author="MarceAudio" time="2026-12-11T16:36:17Z">
         <changelog><![CDATA[Agrega cuadro de dialogo con umbrales y destinos independientes para items bajos y fuertes.
@@ -148,6 +156,12 @@ region mas a la izquierda).]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/66bb45f4a3e7915eb4780f2ec1fe4cdf7e5d451c/Regions/Alinear_items_a_regiones_naming_match.lua</source>
       </version>
     </reapack>
+    <reapack name="Check region with losy margins.lua" type="script" desc="Check region end with LoSy Margins">
+      <version name="1.0" author="MarceAudio" time="2026-12-14T14:47:56Z">
+        <changelog><![CDATA[Checkea el final de las regiones contra los losy margins]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/9dcd2f511eb298303f71670263b176d0127bb044/Regions/Check%20region%20with%20losy%20margins.lua</source>
+      </version>
+    </reapack>
     <reapack name="Clear render matrix assignation for selected regions.lua" type="script" desc="Remover asignación de render matrix de las regiones seleccionadas">
       <version name="1.0" author="MarceAudio" time="2026-12-14T14:21:07Z">
         <changelog><![CDATA[1) selección en Region/Marker Manager (requiere js_ReaScriptAPI)
@@ -192,7 +206,7 @@ Requiere la extension SWS (2.12.1 o superior).]]></changelog>
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 MarceAudio scriptsinsound\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Scripts utiles para trabajar como editor de audio\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Scripts utiles para trabajar como editor de audio, hechos con IA\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \f1 <index version="1" name="scriptsinsound">\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 The URL to import in ReaPack is {\field{\*\fldinst{HYPERLINK "https://github.com/cfillion/reapack-repository-template/raw/master/index.xml"}}{\fldrslt{\ul
 https://github.com/{\f1 MarceAudio}/{\f1 scriptsinsound}/raw/master/index.xml
