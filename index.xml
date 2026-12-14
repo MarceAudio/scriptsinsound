@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="66bb45f4a3e7915eb4780f2ec1fe4cdf7e5d451c">
+<index version="1" name="scriptsinsound" commit="8c1a94f645053a104ca16551b304c764fb54c1e7">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -127,6 +127,14 @@ only in regions that contain NON-MUTED items on NON-MUTED tracks]]></changelog>
       <version name="1.0" author="MarceAudio" time="2026-12-14T14:21:07Z">
         <changelog><![CDATA[Assign selected tracks to Region Render Matrix]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/66bb45f4a3e7915eb4780f2ec1fe4cdf7e5d451c/Regions/Add%20selected%20tracks%20to%20render%20list%20for%20selected%20regions.lua</source>
+      </version>
+    </reapack>
+    <reapack name="Adjust regions to selected items.lua" type="script" desc="Adjust regions to selected items">
+      <version name="1.0" author="MarceAudio" time="2026-12-14T14:46:21Z">
+        <changelog><![CDATA[Ajustar todas las regiones a los items seleccionados
+Inicio = item cuyo inicio está más cerca del inicio de la región
+Fin = item cuyo final está más cerca del final de la región]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/8c1a94f645053a104ca16551b304c764fb54c1e7/Regions/Adjust%20regions%20to%20selected%20items.lua</source>
       </version>
     </reapack>
     <reapack name="Alinear_items_a_regiones_naming_match.lua" type="script" desc="Matchear items con regiones que tengan el mismo nombre">
