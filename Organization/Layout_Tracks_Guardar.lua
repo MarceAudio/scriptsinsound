@@ -2,12 +2,12 @@
 -- @author MarceAudio
 -- @version 1.0
 -- @changelog 
--- Guarda el layout de los tracks de la sesión actual en un archivo de texto
--- (<carpeta de recursos de Reaper>/Data/MancuLayoutTracks.txt).
--- Cada vez que se ejecuta sobreescribe el layout anterior.
--- Por track: nombre, altura, mute, visible en TCP, visible en mixer, record arm, volumen,
--- track padre (si está dentro de una folder) e inserts (FX) con su estado on/off.
--- El orden es el orden de los tracks en el archivo.
+--   Guarda el layout de los tracks de la sesión actual en un archivo de texto
+--   (<carpeta de recursos de Reaper>/Data/MancuLayoutTracks.txt).
+--   Cada vez que se ejecuta sobreescribe el layout anterior.
+--   Por track: nombre, altura, mute, visible en TCP, visible en mixer, record arm, volumen,
+--   track padre (si está dentro de una folder) e inserts (FX) con su estado on/off.
+--   El orden es el orden de los tracks en el archivo.
 
 local sep = package.config:sub(1, 1)
 local PATH = reaper.GetResourcePath() .. sep .. "Data" .. sep .. "MancuLayoutTracks.txt"
