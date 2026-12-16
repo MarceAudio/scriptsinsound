@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="ef8333566a2b5cc9ab6f2c4b36f2b2766b13612c">
+<index version="1" name="scriptsinsound" commit="de01aab0a9db3fdd4a65a8b9f57cf8d034710c1f">
   <category name="Import">
-    <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching (Modern GUI)">
+    <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
         <changelog><![CDATA[Importar audios nuevos a regiones asignadas a render.
 Copia los audios a la carpeta de media del proyecto.
@@ -18,6 +18,10 @@ Asigna color celeste claro al track "enUS reference new".]]></changelog>
       <version name="2.0.1" author="MarceAudio" time="2026-12-16T13:25:16Z">
         <changelog><![CDATA[Corrige secuencia de escape en clean_path (linea 40).]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/ef8333566a2b5cc9ab6f2c4b36f2b2766b13612c/Import/Import%20new%20enUS%20reference%20region%20matching.lua</source>
+      </version>
+      <version name="2.0.2" author="MarceAudio" time="2026-12-16T13:31:44Z">
+        <changelog><![CDATA[Importa nuevas enUS reference desde un directorio, eligiendo si matchear lo asignado a matrix o no.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/de01aab0a9db3fdd4a65a8b9f57cf8d034710c1f/Import/Import%20new%20enUS%20reference%20region%20matching.lua</source>
       </version>
     </reapack>
   </category>
