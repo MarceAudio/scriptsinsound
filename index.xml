@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="1d2b3aafe68c21d606040a9fb590b4a45373bbc6">
+<index version="1" name="scriptsinsound" commit="1b4fb3923ab9462947b3abb761461f64db30e857">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -120,6 +120,11 @@ Refresca posición/longitud si editás el ítem.]]></changelog>
         <changelog><![CDATA[Copy selected item to LOC Raw aligned to enUS reference
 If an item already exists in LOC Raw, append to its end.]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/66bb45f4a3e7915eb4780f2ec1fe4cdf7e5d451c/Recording/Select%20REC%20item%20and%20paste%20into%20LOC%20Raw.lua</source>
+      </version>
+      <version name="1.1" author="MarceAudio" time="2026-12-16T12:38:36Z">
+        <changelog><![CDATA[Copy selected item to LOC Raw aligned to enUS reference
+Handles shifted items within the current reference region, fills gaps after the first item, and appends after touching/overlapping items.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/1b4fb3923ab9462947b3abb761461f64db30e857/Recording/Select%20REC%20item%20and%20paste%20into%20LOC%20Raw.lua</source>
       </version>
     </reapack>
   </category>
