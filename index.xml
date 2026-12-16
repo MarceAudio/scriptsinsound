@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="361c4183675de68c3b5ae448de36467a30235aed">
+<index version="1" name="scriptsinsound" commit="b8fb7710b7c3611ee2ea27b0f5cefe4a42665e89">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -46,39 +46,6 @@ Requiere la extension SWS (2.12.1 o superior).]]></changelog>
 Nueva interfaz grafica moderna dibujada con gfx (modo oscuro, bordes redondeados y atajos de teclado).
 Requiere la extension SWS (2.12.1 o superior).]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/b4d1e02f9fb48842760d64487db120968b91cbdd/Items/Items%20Dynamic%20Range%20Adjustment.lua</source>
-      </version>
-    </reapack>
-    <reapack name="Smart visual trim.lua" type="script" desc="Smart visual trim &amp; waveform-shape align to upper &quot;enUS reference&quot; (Core-to-Edge RMS detection)">
-      <version name="2.1" author="MarceAudio" time="2026-12-16T15:33:46Z">
-        <changelog><![CDATA[- Finds nearest track named "enUS reference" strictly ABOVE the target track.
-- Trims leading/trailing clicks and breaths using sustained energy detection without splitting internal pauses.
-- Aligns each item by matching its visual waveform envelope shape against the reference stem.
-- Adds proportional fade-in and fade-out relative to trimmed item length (capped at 100 ms).]]></changelog>
-        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/bef4510538db1873d0e9b22f6a31c748c411c29c/Items/Smart%20visual%20trim.lua</source>
-      </version>
-      <version name="3.0" author="MarceAudio" time="2026-12-16T15:45:40Z">
-        <changelog><![CDATA[- Replaced fixed dB threshold with per-item adaptive threshold relative to each clip's own voice level and noise floor.
-- Prevents over-trimming quiet recordings or quiet tails regardless of overall gain differences.
-- Keeps proportional fade-in/fade-out capped at 100 ms.]]></changelog>
-        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/6950eda19d38d9fb7ced8fad52614cffa23363bd/Items/Smart%20visual%20trim.lua</source>
-      </version>
-      <version name="4.0" author="MarceAudio" time="2026-12-16T15:58:05Z">
-        <changelog><![CDATA[- Uses visual peak-height threshold (3.5% of visible clip peak) with 20ms click rejection to preserve soft starts and tails.
-- Anchors alignment to the visual onset of the reference waveform within a focused search window.
-- Keeps proportional fade-in/fade-out capped at 100 ms.]]></changelog>
-        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/0fbfe3e42ebd424a5c7e79857890c7daac93d865/Items/Smart%20visual%20trim.lua</source>
-      </version>
-      <version name="5.0" author="MarceAudio" time="2026-12-16T16:10:48Z">
-        <changelog><![CDATA[- Groups contiguous/touching selected items on the same track so RX split edits move together without overlapping.
-- Lowers visual peak threshold to 0.8% (-42 dB relative to clip peak) so quiet vocal tails are never cut off.
-- Keeps proportional fade-in/fade-out capped at 100 ms on outer boundaries.]]></changelog>
-        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/f6c0b4afb4a7fab6fb8d3c794d6af2040cf33f61/Items/Smart%20visual%20trim.lua</source>
-      </version>
-      <version name="6.0" author="MarceAudio" time="2026-12-16T18:34:32Z">
-        <changelog><![CDATA[- Uses two-stage Core-to-Edge RMS envelope analysis: finds main vocal syllables first, then expands outward until the waveform flattens into noise floor.
-- Guarantees trimming long trailing/leading silences while preserving soft vocal attacks and tails.
-- Supports contiguous multi-item phrases and proportional fades capped at 100 ms.]]></changelog>
-        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/361c4183675de68c3b5ae448de36467a30235aed/Items/Smart%20visual%20trim.lua</source>
       </version>
     </reapack>
   </category>
