@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="de01aab0a9db3fdd4a65a8b9f57cf8d034710c1f">
+<index version="1" name="scriptsinsound" commit="b19a792b8f340a2f95e25d57b070de98e0415d47">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -72,6 +72,12 @@ Requiere extension SWS/S&M instalada (usa reaper.NF_AnalyzeTakeLoudness)]]></cha
     </reapack>
   </category>
   <category name="Organization">
+    <reapack name="Copy all items from LOC Raw to RX Edits.lua" type="script" desc="Copy all items from 'LOC Raw' to 'RX Edits' above in same folder">
+      <version name="1.0" author="MarceAudio" time="2026-12-16T15:05:19Z">
+        <changelog><![CDATA[Copia todos los items del track 'LOC Raw' al track 'RX Edits' ubicado justo arriba y dentro de la misma carpeta.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/b19a792b8f340a2f95e25d57b070de98e0415d47/Organization/Copy%20all%20items%20from%20LOC%20Raw%20to%20RX%20Edits.lua</source>
+      </version>
+    </reapack>
     <reapack name="Layout_Tracks_Aplicar.lua" type="script" desc="Layout_Tracks_Aplicar">
       <version name="1.0" author="MarceAudio" time="2026-12-14T12:30:16Z">
         <changelog><![CDATA[Aplica el layout guardado (ver Layout_Tracks_Guardar.lua) a los tracks de la sesión actual que tengan el mismo nombre.
