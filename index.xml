@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="775c8fce27cc40ff11bfbcdb2366cba0b924acf3">
+<index version="1" name="scriptsinsound" commit="ef8333566a2b5cc9ab6f2c4b36f2b2766b13612c">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching (Modern GUI)">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -14,6 +14,10 @@ Permite elegir entre regiones asignadas al track "vo loc" en Render Matrix o tod
 Incluye campo para pegar/escribir ruta (Ctrl+V) y boton para abrir el explorador de carpetas del sistema.
 Asigna color celeste claro al track "enUS reference new".]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/775c8fce27cc40ff11bfbcdb2366cba0b924acf3/Import/Import%20new%20enUS%20reference%20region%20matching.lua</source>
+      </version>
+      <version name="2.0.1" author="MarceAudio" time="2026-12-16T13:25:16Z">
+        <changelog><![CDATA[Corrige secuencia de escape en clean_path (linea 40).]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/ef8333566a2b5cc9ab6f2c4b36f2b2766b13612c/Import/Import%20new%20enUS%20reference%20region%20matching.lua</source>
       </version>
     </reapack>
   </category>
