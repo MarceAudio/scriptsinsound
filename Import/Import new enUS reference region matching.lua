@@ -1,8 +1,8 @@
--- @description Import new enUS reference region matching (Modern GUI)
+-- @description Import new enUS reference region matching
 -- @author MarceAudio
--- @version 2.0.1
+-- @version 2.0.2
 -- @changelog
---   Corrige secuencia de escape en clean_path (linea 40).
+--   Importa nuevas enUS reference desde un directorio, eligiendo si matchear lo asignado a matrix o no.
 
 local NEW_TRACK_NAME   = "enUS reference new"
 local TARGET_MATRIX_TR = "vo loc"
@@ -34,8 +34,9 @@ end
 local function clean_path(p)
   if not p then return "" end
   p = p:gsub("^%s+", ""):gsub("%s+$", "")
-  p = p:gsub('^"(.*)"$', "%1")
-  p = p:gsub("^'(.*)'$", "%1")
+  if (p:sub(1, 1) == '"' and p:sub(-1) == '"') or (p:sub(1, 1) == "'" and p:sub(-1) == "'") then
+    p = p:sub(2, -2)
+  end
   p = p:gsub("[/\\]+$", "")
   return p
 end
@@ -356,4 +357,338 @@ local function ejecutar_importacion(folder, only_vo_loc)
   reaper.GetSetMediaTrackInfo_String(track, "P_NAME", NEW_TRACK_NAME, true)
 
   local r = (TRACK_COLOR_HEX >> 16) & 0xFF
-  local g = (TRACK_COLOR_HEX >> 8)
+  local g = (TRACK_COLOR_HEX >> 8)  & 0xFF
+  local b = TRACK_COLOR_HEX & 0xFF
+  reaper.SetTrackColor(track, reaper.ColorToNative(r, g, b))
+
+  local imported, missing = 0, {}
+  for _, rgn in ipairs(regions) do
+    local m = find_match(rgn)
+    if m then
+      local path = resolve_path(m)
+      local src = reaper.PCM_Source_CreateFromFile(path)
+      if src then
+        local len = reaper.GetMediaSourceLength(src)
+        local item = reaper.AddMediaItemToTrack(track)
+        local take = reaper.AddTakeToMediaItem(item)
+        reaper.SetMediaItemTake_Source(take, src)
+        reaper.GetSetMediaItemTakeInfo_String(take, "P_NAME", m.file, true)
+        reaper.SetMediaItemInfo_Value(item, "D_POSITION", rgn.pos)
+        reaper.SetMediaItemInfo_Value(item, "D_LENGTH", len)
+        imported = imported + 1
+      else
+        missing[#missing + 1] = rgn.name .. " (error al abrir " .. m.file .. ")"
+      end
+    else
+      missing[#missing + 1] = rgn.name
+    end
+  end
+
+  reaper.PreventUIRefresh(-1)
+  reaper.UpdateArrange()
+  reaper.TrackList_AdjustWindows(false)
+  reaper.Undo_EndBlock("Importar audios a regiones (" .. (only_vo_loc and "vo loc" or "todas") .. ")", -1)
+
+  local mode_label = only_vo_loc and "Render Matrix (vo loc)" or "Todas las regiones"
+  local subtitle = string.format("Importados: %d de %d regiones  •  Modo: %s", imported, #regions, mode_label)
+  local details = {}
+
+  if #missing > 0 then
+    details[#details + 1] = "##Regiones sin archivo coincidente:"
+    for _, item_name in ipairs(missing) do
+      details[#details + 1] = "• " .. item_name
+    end
+  end
+
+  if #copy_failed > 0 then
+    if #details > 0 then details[#details + 1] = "" end
+    details[#details + 1] = "##No se pudieron copiar a la sesión (se usó original):"
+    for _, fname in ipairs(copy_failed) do
+      details[#details + 1] = "• " .. fname
+    end
+  end
+
+  return true, subtitle, details
+end
+
+-- ============================================================================
+-- INTERFAZ PRINCIPAL (GFX)
+-- ============================================================================
+local function main()
+  local win_w, win_h = 520, 315
+  local _, _, scr_w, scr_h = reaper.my_getViewport(0, 0, 0, 0, 0, 0, 0, 0, true)
+  gfx.init("Importar Referencias enUS", win_w, win_h, 0, (scr_w - win_w) / 2, (scr_h - win_h) / 2)
+
+  local saved_folder = reaper.GetExtState(EXT_SECTION, "last_folder") or ""
+  local clip = get_clipboard_text()
+  if clip ~= "" and clip:find("[/\\]") and #clip < 260 then
+    saved_folder = clean_path(clip)
+  end
+
+  local saved_mode = reaper.GetExtState(EXT_SECTION, "last_mode")
+  local only_vo_loc = (saved_mode ~= "0")
+
+  local folder_text = saved_folder
+  local input_focused = true
+  local error_msg = ""
+  local last_mouse_cap = 0
+
+  local COL_BG          = 0x18181B
+  local COL_CARD        = 0x202024
+  local COL_CARD_ACTIVE = 0x1E293B
+  local COL_BORDER      = 0x3F3F46
+  local COL_ACCENT      = 0x38BDF8
+  local COL_ACCENT_HOV  = 0x7DD3FC
+  local COL_BTN_SEC     = 0x27272A
+  local COL_BTN_SEC_HOV = 0x3F3F46
+  local COL_TEXT        = 0xF4F4F5
+  local COL_TEXT_MUTED  = 0xA1A1AA
+  local COL_PLACEHOLDER = 0x52525B
+  local COL_ERROR       = 0xF87171
+
+  local function abrir_explorador()
+    local start_dir = clean_path(folder_text)
+    if reaper.JS_Dialog_BrowseForFolder then
+      local ok, f = reaper.JS_Dialog_BrowseForFolder("Elegí la carpeta con los audios nuevos", start_dir)
+      if ok == 1 and f and f ~= "" then
+        folder_text = clean_path(f)
+        error_msg = ""
+      end
+    else
+      local init_file = (start_dir ~= "") and (start_dir .. sep) or ""
+      local ok, f = reaper.GetUserFileNameForRead(init_file, "Elegí cualquier archivo dentro de la carpeta con audios", "")
+      if ok and f then
+        local dir = f:match("^(.*)[/\\][^/\\]*$")
+        if dir and dir ~= "" then
+          folder_text = clean_path(dir)
+          error_msg = ""
+        end
+      end
+    end
+  end
+
+  local function intentar_ejecutar()
+    local ok, res1, res2 = ejecutar_importacion(folder_text, only_vo_loc)
+    if not ok then
+      error_msg = res1
+      return false
+    end
+    gfx.quit()
+    show_summary_gui("Importación completada", res1, res2, false)
+    return true
+  end
+
+  local function loop()
+    local char = gfx.getchar()
+    if char < 0 or char == 27 then
+      gfx.quit()
+      return
+    end
+
+    if char == 13 then
+      if intentar_ejecutar() then return end
+    elseif char == 9 then
+      only_vo_loc = not only_vo_loc
+    elseif char == 22 then
+      local pasted = clean_path(get_clipboard_text())
+      if pasted ~= "" then
+        folder_text = pasted
+        error_msg = ""
+      end
+    elseif input_focused then
+      if char == 8 then
+        if #folder_text > 0 then
+          folder_text = folder_text:sub(1, #folder_text - 1)
+          error_msg = ""
+        end
+      elseif char == 6579564 then
+        folder_text = ""
+        error_msg = ""
+      elseif char >= 32 and char <= 126 then
+        folder_text = folder_text .. string.char(char)
+        error_msg = ""
+      end
+    end
+
+    set_color(COL_BG)
+    gfx.rect(0, 0, win_w, win_h, true)
+
+    local mx, my = gfx.mouse_x, gfx.mouse_y
+    local clicked = (gfx.mouse_cap & 1 == 1) and (last_mouse_cap & 1 == 0)
+
+    gfx.setfont(1, "Segoe UI", 18, string.byte("b"))
+    set_color(COL_TEXT)
+    gfx.x, gfx.y = 24, 18
+    gfx.drawstr("Importar Audios de Referencia")
+
+    gfx.setfont(2, "Segoe UI", 12)
+    set_color(COL_TEXT_MUTED)
+    gfx.x, gfx.y = 24, 41
+    gfx.drawstr("Destino: track '" .. NEW_TRACK_NAME .. "' (celeste claro)")
+
+    local card_y, card_h = 68, 66
+    local card_w = (win_w - 48 - 12) / 2
+    local card1_x = 24
+    local card2_x = 24 + card_w + 12
+
+    local cards = {
+      {
+        x = card1_x,
+        active = only_vo_loc,
+        title = "Solo Render Matrix (vo loc)",
+        sub1 = "Importa únicamente regiones",
+        sub2 = "asignadas al track 'vo loc'.",
+        on_click = function() only_vo_loc = true; error_msg = "" end
+      },
+      {
+        x = card2_x,
+        active = not only_vo_loc,
+        title = "Todas las regiones",
+        sub1 = "Importa todos los audios",
+        sub2 = "alineados por nombre de región.",
+        on_click = function() only_vo_loc = false; error_msg = "" end
+      }
+    }
+
+    for _, c in ipairs(cards) do
+      local hov = point_in_rect(mx, my, c.x, card_y, card_w, card_h)
+      if clicked and hov then c.on_click() end
+
+      set_color(c.active and COL_CARD_ACTIVE or COL_CARD)
+      draw_round_rect(c.x, card_y, card_w, card_h, 8, true)
+
+      set_color(c.active and COL_ACCENT or (hov and 0x52525B or COL_BORDER))
+      draw_round_rect(c.x, card_y, card_w, card_h, 8, false)
+
+      local rx, ry = c.x + 16, card_y + 18
+      set_color(c.active and COL_ACCENT or COL_BORDER)
+      gfx.circle(rx, ry, 6, false, true)
+      if c.active then
+        gfx.circle(rx, ry, 3, true, true)
+      end
+
+      gfx.setfont(3, "Segoe UI", 13, string.byte("b"))
+      set_color(c.active and COL_TEXT or COL_TEXT_MUTED)
+      gfx.x, gfx.y = c.x + 28, card_y + 10
+      gfx.drawstr(c.title)
+
+      gfx.setfont(4, "Segoe UI", 11)
+      set_color(COL_TEXT_MUTED)
+      gfx.x, gfx.y = c.x + 28, card_y + 30
+      gfx.drawstr(c.sub1)
+      gfx.x, gfx.y = c.x + 28, card_y + 44
+      gfx.drawstr(c.sub2)
+    end
+
+    gfx.setfont(5, "Segoe UI", 13, string.byte("b"))
+    set_color(COL_TEXT)
+    gfx.x, gfx.y = 24, 152
+    gfx.drawstr("Carpeta con los audios nuevos")
+
+    local input_x, input_y, input_w, input_h = 24, 174, 316, 36
+    local paste_x, paste_w = input_x + input_w + 8, 56
+    local browse_x, browse_w = paste_x + paste_w + 8, 84
+
+    if clicked then
+      if point_in_rect(mx, my, input_x, input_y, input_w, input_h) then
+        input_focused = true
+      elseif point_in_rect(mx, my, paste_x, input_y, paste_w, input_h) then
+        local pasted = clean_path(get_clipboard_text())
+        if pasted ~= "" then
+          folder_text = pasted
+          error_msg = ""
+        end
+        input_focused = true
+      elseif point_in_rect(mx, my, browse_x, input_y, browse_w, input_h) then
+        abrir_explorador()
+        input_focused = true
+      end
+    end
+
+    set_color(COL_CARD)
+    draw_round_rect(input_x, input_y, input_w, input_h, 8, true)
+    set_color(input_focused and COL_ACCENT or COL_BORDER)
+    draw_round_rect(input_x, input_y, input_w, input_h, 8, false)
+
+    gfx.setfont(6, "Segoe UI", 13)
+    local cursor = (input_focused and (math.floor(reaper.time_precise() * 2) % 2 == 0)) and "|" or ""
+    if folder_text == "" then
+      set_color(COL_PLACEHOLDER)
+      gfx.x, gfx.y = input_x + 12, input_y + 10
+      gfx.drawstr(cursor ~= "" and cursor or "Pegá la ruta (Ctrl+V) o explorá...")
+    else
+      set_color(COL_TEXT)
+      local shown = truncate_text_left(folder_text .. cursor, input_w - 22)
+      gfx.x, gfx.y = input_x + 12, input_y + 10
+      gfx.drawstr(shown)
+    end
+
+    local hov_paste = point_in_rect(mx, my, paste_x, input_y, paste_w, input_h)
+    set_color(hov_paste and COL_BTN_SEC_HOV or COL_BTN_SEC)
+    draw_round_rect(paste_x, input_y, paste_w, input_h, 8, true)
+    gfx.setfont(7, "Segoe UI", 12, string.byte("b"))
+    set_color(COL_TEXT)
+    local pw = gfx.measurestr("Pegar")
+    gfx.x, gfx.y = paste_x + (paste_w - pw) / 2, input_y + 10
+    gfx.drawstr("Pegar")
+
+    local hov_browse = point_in_rect(mx, my, browse_x, input_y, browse_w, input_h)
+    set_color(hov_browse and COL_BTN_SEC_HOV or COL_BTN_SEC)
+    draw_round_rect(browse_x, input_y, browse_w, input_h, 8, true)
+    set_color(COL_ACCENT)
+    local bw = gfx.measurestr("Explorar...")
+    gfx.x, gfx.y = browse_x + (browse_w - bw) / 2, input_y + 10
+    gfx.drawstr("Explorar...")
+
+    gfx.setfont(8, "Segoe UI", 12)
+    if error_msg ~= "" then
+      set_color(COL_ERROR)
+      gfx.x, gfx.y = 24, 218
+      gfx.drawstr(error_msg)
+    else
+      set_color(COL_TEXT_MUTED)
+      gfx.x, gfx.y = 24, 218
+      gfx.drawstr("Atajos: Tab = cambiar modo  •  Ctrl+V = pegar ruta  •  Enter = importar")
+    end
+
+    local btn_y, btn_h = 256, 36
+    local cancel_w = 130
+    local ok_w = 160
+    local cancel_x = win_w - 24 - ok_w - 10 - cancel_w
+    local ok_x = win_w - 24 - ok_w
+
+    local hov_cancel = point_in_rect(mx, my, cancel_x, btn_y, cancel_w, btn_h)
+    set_color(hov_cancel and COL_BTN_SEC_HOV or COL_BTN_SEC)
+    draw_round_rect(cancel_x, btn_y, cancel_w, btn_h, 8, true)
+    gfx.setfont(9, "Segoe UI", 13, string.byte("b"))
+    set_color(COL_TEXT_MUTED)
+    local cw = gfx.measurestr("Cancelar")
+    gfx.x, gfx.y = cancel_x + (cancel_w - cw) / 2, btn_y + 10
+    gfx.drawstr("Cancelar")
+
+    if clicked and hov_cancel then
+      gfx.quit()
+      return
+    end
+
+    local hov_ok = point_in_rect(mx, my, ok_x, btn_y, ok_w, btn_h)
+    set_color(hov_ok and COL_ACCENT_HOV or COL_ACCENT)
+    draw_round_rect(ok_x, btn_y, ok_w, btn_h, 8, true)
+    set_color(0x09090B)
+    local ow = gfx.measurestr("Importar audios")
+    gfx.x, gfx.y = ok_x + (ok_w - ow) / 2, btn_y + 10
+    gfx.drawstr("Importar audios")
+
+    if clicked and hov_ok then
+      if intentar_ejecutar() then return end
+    end
+
+    last_mouse_cap = gfx.mouse_cap
+    gfx.update()
+    reaper.defer(loop)
+  end
+
+  loop()
+end
+
+main()
