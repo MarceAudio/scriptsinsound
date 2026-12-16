@@ -1,11 +1,8 @@
--- @description Import new enUS reference region matching 
+-- @description Import new enUS reference region matching (Modern GUI)
 -- @author MarceAudio
--- @version 2.0
+-- @version 2.0.1
 -- @changelog
---   Interfaz grafica moderna y redondeada (gfx).
---   Permite elegir entre regiones asignadas al track "vo loc" en Render Matrix o todas las regiones del proyecto.
---   Incluye campo para pegar/escribir ruta (Ctrl+V) y boton para abrir el explorador de carpetas del sistema.
---   Asigna color celeste claro al track "enUS reference new".
+--   Corrige secuencia de escape en clean_path (linea 40).
 
 local NEW_TRACK_NAME   = "enUS reference new"
 local TARGET_MATRIX_TR = "vo loc"
@@ -37,7 +34,8 @@ end
 local function clean_path(p)
   if not p then return "" end
   p = p:gsub("^%s+", ""):gsub("%s+$", "")
-  p = p:gsub('^"(.*)"$', "\%1"):gsub("^'(.*)'$", "%1")
+  p = p:gsub('^"(.*)"$', "%1")
+  p = p:gsub("^'(.*)'$", "%1")
   p = p:gsub("[/\\]+$", "")
   return p
 end
@@ -155,7 +153,6 @@ local function show_summary_gui(title, subtitle, lines, is_error)
     set_color(COL_BG)
     gfx.rect(0, 0, win_w, win_h, true)
 
-    -- Titulo y subtitulo
     gfx.setfont(1, "Segoe UI", 17, string.byte("b"))
     set_color(COL_TEXT)
     gfx.x, gfx.y = 24, 20
@@ -166,7 +163,6 @@ local function show_summary_gui(title, subtitle, lines, is_error)
     gfx.x, gfx.y = 24, 44
     gfx.drawstr(subtitle)
 
-    -- Caja de detalles si hay lineas
     if #lines > 0 then
       local box_y = 72
       local box_h = win_h - 134
@@ -200,7 +196,6 @@ local function show_summary_gui(title, subtitle, lines, is_error)
       end
     end
 
-    -- Boton Aceptar
     local mx, my = gfx.mouse_x, gfx.mouse_y
     local clicked = (gfx.mouse_cap & 1 == 1) and (last_mouse & 1 == 0)
 
@@ -241,7 +236,6 @@ local function ejecutar_importacion(folder, only_vo_loc)
     return false, "Ingresá o seleccioná una carpeta de origen."
   end
 
-  -- 1) Verificar carpeta de destino (proyecto)
   local proj_path = ""
   if COPY_TO_PROJECT then
     proj_path = reaper.GetProjectPath("") or ""
@@ -252,7 +246,6 @@ local function ejecutar_importacion(folder, only_vo_loc)
     proj_path = proj_path:gsub("[/\\]+$", "")
   end
 
-  -- 2) Obtener regiones segun el modo elegido
   local regions = {}
   local _, num_markers, num_regions = reaper.CountProjectMarkers(0)
 
@@ -300,7 +293,6 @@ local function ejecutar_importacion(folder, only_vo_loc)
     end
   end
 
-  -- 3) Listar audios de la carpeta origen
   local files = {}
   local i = 0
   while true do
@@ -320,7 +312,6 @@ local function ejecutar_importacion(folder, only_vo_loc)
   reaper.SetExtState(EXT_SECTION, "last_folder", folder, true)
   reaper.SetExtState(EXT_SECTION, "last_mode", only_vo_loc and "1" or "0", true)
 
-  -- 4) Matching
   local function find_match(region)
     local best, best_len = nil, 0
     for _, f in ipairs(files) do
@@ -356,7 +347,6 @@ local function ejecutar_importacion(folder, only_vo_loc)
     return src
   end
 
-  -- 5) Crear track celeste claro e importar
   reaper.Undo_BeginBlock()
   reaper.PreventUIRefresh(1)
 
@@ -365,10 +355,5 @@ local function ejecutar_importacion(folder, only_vo_loc)
   local track = reaper.GetTrack(0, track_idx)
   reaper.GetSetMediaTrackInfo_String(track, "P_NAME", NEW_TRACK_NAME, true)
 
-  -- Color celeste clarito
   local r = (TRACK_COLOR_HEX >> 16) & 0xFF
-  local g = (TRACK_COLOR_HEX >> 8)  & 0xFF
-  local b = TRACK_COLOR_HEX & 0xFF
-  reaper.SetTrackColor(track, reaper.ColorToNative(r, g, b))
-
-  local imported,
+  local g = (TRACK_COLOR_HEX >> 8)
