@@ -1,23 +1,23 @@
--- @description Smart visual trim & waveform-shape align to upper "enUS reference" track with proportional fades
+-- @description Smart visual trim (adaptive relative threshold) & waveform-shape align to upper "enUS reference"
 -- @author MarceAudio
--- @version 2.1
+-- @version 3.0
 -- @changelog
---   - Finds nearest track named "enUS reference" strictly ABOVE the target track.
---   - Trims leading/trailing clicks and breaths using sustained energy detection without splitting internal pauses.
---   - Aligns each item by matching its visual waveform envelope shape against the reference stem.
---   - Adds proportional fade-in and fade-out relative to trimmed item length (capped at 100 ms).
+--   - Replaced fixed dB threshold with per-item adaptive threshold relative to each clip's own voice level and noise floor.
+--   - Prevents over-trimming quiet recordings or quiet tails regardless of overall gain differences.
+--   - Keeps proportional fade-in/fade-out capped at 100 ms.
 
 -- ================= CONFIGURACIÓN AJUSTABLE =================
-local REF_TRACK_NAME    = "enUS reference"
-local ENV_STEP_MS       = 15     -- Resolución visual de la envolvente en ms
-local TRIM_THRESH_DB    = -38.0  -- Umbral mínimo para detectar voz real vs silencio/ruido
-local MIN_SUSTAIN_MS    = 85     -- Duración mínima sostenida para ignorar chasquidos/clicks (ms)
-local PAD_START_MS      = 15     -- Margen de aire antes del inicio detectado (ms)
-local PAD_END_MS        = 35     -- Margen de aire después del final detectado (ms)
-local FADE_RATIO        = 0.08   -- Proporción del fade respecto al largo del ítem (0.08 = 8% de cada lado)
-local MAX_FADE_MS       = 100    -- Duración máxima del fade-in / fade-out en ms (100 ms)
-local MIN_FADE_MS       = 8      -- Duración mínima de seguridad para evitar clicks (ms)
-local SEARCH_RADIUS_SEC = 5.0    -- Radio de búsqueda (seg) hacia izquierda/derecha para encajar la onda
+local REF_TRACK_NAME      = "enUS reference"
+local ENV_STEP_MS         = 10     -- Resolución de análisis en ms (10ms = alta precisión en ataques/colas)
+local RELATIVE_DROP_DB    = 26.0   -- Cuántos dB por debajo del nivel medio de voz del clip se considera silencio
+local NOISE_MARGIN_DB     = 6.0    -- Margen mínimo por encima del piso de ruido propio del clip (dB)
+local MIN_SUSTAIN_MS      = 45     -- Duración mínima sostenida para ignorar chasquidos aislados (ms)
+local PAD_START_MS        = 20     -- Aire antes del inicio detectado (ms)
+local PAD_END_MS          = 40     -- Aire después del final detectado (ms)
+local FADE_RATIO          = 0.08   -- Proporción del fade respecto al largo del ítem (8% de cada lado)
+local MAX_FADE_MS         = 100    -- Duración máxima del fade-in / fade-out en ms (100 ms)
+local MIN_FADE_MS         = 8      -- Duración mínima de seguridad para evitar clicks (ms)
+local SEARCH_RADIUS_SEC   = 5.0    -- Radio de búsqueda (seg) hacia izquierda/derecha para encajar la onda
 -- ===========================================================
 
 local function db_to_linear(db)
@@ -26,7 +26,7 @@ end
 
 -- Busca el track "enUS reference" más cercano estrictamente ARRIBA del track dado
 local function find_upper_ref_track(target_track)
-  local target_idx = math.floor(reaper.GetMediaTrackInfo_Value(target_track, "IP_TRACKNUMBER")) - 1 -- 0-based
+  local target_idx = math.floor(reaper.GetMediaTrackInfo_Value(target_track, "IP_TRACKNUMBER")) - 1
   for i = target_idx - 1, 0, -1 do
     local tr = reaper.GetTrack(0, i)
     local _, name = reaper.GetTrackName(tr)
@@ -37,13 +37,13 @@ local function find_upper_ref_track(target_track)
   return nil
 end
 
--- Extrae un array de picos visuales (envolvente) de un take entre start_off y duration
+-- Extrae envolvente visual (picos por ventana)
 local function get_visual_envelope(take, start_off, duration, step_sec)
   local num_steps = math.floor(duration / step_sec)
-  if num_steps < 1 then return {}, 0.0 end
+  if num_steps < 1 then return {} end
 
   local accessor = reaper.CreateTakeAudioAccessor(take)
-  if not accessor then return {}, 0.0 end
+  if not accessor then return {} end
 
   local source = reaper.GetMediaItemTake_Source(take)
   local sr = reaper.GetMediaSourceSampleRate(source)
@@ -54,7 +54,6 @@ local function get_visual_envelope(take, start_off, duration, step_sec)
   local samples_per_step = math.max(1, math.floor(sr * step_sec))
   local buf = reaper.new_array(samples_per_step * ch)
   local env = {}
-  local max_peak = 0.0
 
   for i = 0, num_steps - 1 do
     local t = start_off + (i * step_sec)
@@ -68,19 +67,48 @@ local function get_visual_envelope(take, start_off, duration, step_sec)
       if v > peak then peak = v end
     end
     env[i + 1] = peak
-    if peak > max_peak then max_peak = peak end
   end
 
   reaper.DestroyAudioAccessor(accessor)
-  return env, max_peak
+  return env
 end
 
--- Detecta únicamente los bordes exteriores (inicio y fin) sin partir silencios internos
+-- Calcula un umbral adaptativo propio del clip (independiente de si está grabado fuerte o despacio)
+local function compute_adaptive_threshold(env)
+  local sorted = {}
+  for i = 1, #env do
+    sorted[i] = env[i]
+  end
+  table.sort(sorted)
+
+  local n = #sorted
+  if n == 0 then return 0.0 end
+
+  -- Percentil 15% = estimación del piso de ruido/silencio del clip
+  local noise_idx = math.max(1, math.floor(n * 0.15))
+  local noise_floor = sorted[noise_idx]
+
+  -- Percentil 85% = estimación del cuerpo principal de voz (ignora picos sueltos)
+  local voice_idx = math.max(1, math.floor(n * 0.85))
+  local voice_body = sorted[voice_idx]
+
+  if voice_body <= 1e-7 then
+    return 1.0 -- Clip vacío
+  end
+
+  -- Umbral relativo al cuerpo de voz del clip, pero siempre por encima de su piso de ruido
+  local thresh_from_voice = voice_body * db_to_linear(-RELATIVE_DROP_DB)
+  local thresh_from_noise = noise_floor * db_to_linear(NOISE_MARGIN_DB)
+
+  return math.max(thresh_from_voice, thresh_from_noise)
+end
+
+-- Detecta bordes exteriores usando el umbral adaptativo del propio ítem
 local function find_smart_bounds(env, step_sec, item_len)
   local total = #env
   if total == 0 then return nil, nil end
 
-  local thresh = db_to_linear(TRIM_THRESH_DB)
+  local thresh = compute_adaptive_threshold(env)
   local req_steps = math.max(1, math.ceil((MIN_SUSTAIN_MS / 1000.0) / step_sec))
 
   -- Inicio sostenido desde la izquierda
@@ -100,7 +128,7 @@ local function find_smart_bounds(env, step_sec, item_len)
 
   if not start_idx then return nil, nil end
 
-  -- Final sostenido desde la derecha hacia adentro
+  -- Final sostenido desde la derecha
   local end_idx = total
   consec = 0
   for i = total, start_idx, -1 do
@@ -164,7 +192,7 @@ local function get_ref_timeline_envelope(ref_track, range_start, range_end, step
   return ref_env
 end
 
--- Encuentra la posición exacta donde la silueta del ítem coincide visualmente con la referencia
+-- Encuentra la posición donde la silueta normalizada del ítem coincide con la referencia
 local function match_visual_position(ref_track, current_pos, trimmed_env, step_sec)
   local n = #trimmed_env
   if n < 3 then return current_pos end
@@ -175,7 +203,7 @@ local function match_visual_position(ref_track, current_pos, trimmed_env, step_s
   end
   if max_v <= 0.0 then return current_pos end
 
-  -- Normalización perceptual (raíz cuadrada para imitar la silueta que ve el ojo humano)
+  -- Normalización perceptual independiente del volumen absoluto
   local norm_item = {}
   local mean_item = 0.0
   for i = 1, n do
@@ -199,7 +227,7 @@ local function match_visual_position(ref_track, current_pos, trimmed_env, step_s
       if ref_env[shift + i] > local_max then local_max = ref_env[shift + i] end
     end
 
-    if local_max > db_to_linear(TRIM_THRESH_DB) then
+    if local_max > 1e-6 then
       local num = 0.0
       local den_a = 0.0
       local den_b = 0.0
@@ -277,10 +305,7 @@ local function main()
         local orig_offset = reaper.GetMediaItemTakeInfo_Value(take, "D_STARTOFFS")
         local playrate    = reaper.GetMediaItemTakeInfo_Value(take, "D_PLAYRATE")
 
-        -- 1. Obtener envolvente visual completa del ítem grabado
         local full_env = get_visual_envelope(take, orig_offset, orig_len * playrate, step_sec * playrate)
-
-        -- 2. Recortar bordes ignorando chasquidos y respiraciones
         local trim_start, trim_end, s_idx, e_idx = find_smart_bounds(full_env, step_sec, orig_len)
 
         if trim_start and trim_end then
@@ -292,22 +317,20 @@ local function main()
             trimmed_env[#trimmed_env + 1] = full_env[k]
           end
 
-          -- Aplicar trim
           reaper.SetMediaItemTakeInfo_Value(take, "D_STARTOFFS", new_offset)
           reaper.SetMediaItemInfo_Value(item, "D_LENGTH", new_len)
 
-          -- 3. Calcular fades proporcionales al contenido (con tope máximo de 100 ms)
+          -- Fades proporcionales al largo final (máx 100 ms)
           local max_fade_sec = MAX_FADE_MS / 1000.0
           local min_fade_sec = MIN_FADE_MS / 1000.0
           local prop_fade    = new_len * FADE_RATIO
           local final_fade   = math.max(min_fade_sec, math.min(max_fade_sec, prop_fade))
-          -- Seguridad extra para que fade-in + fade-out nunca superen el 40% de un ítem ultra corto
           final_fade = math.min(final_fade, new_len * 0.2)
 
           reaper.SetMediaItemInfo_Value(item, "D_FADEINLEN", final_fade)
           reaper.SetMediaItemInfo_Value(item, "D_FADEOUTLEN", final_fade)
 
-          -- 4. Alinear buscando el mejor encaje visual contra "enUS reference" arriba
+          -- Alineación por correlación visual normalizada
           local trimmed_current_pos = orig_pos + trim_start
           local aligned_pos = match_visual_position(ref_track, trimmed_current_pos, trimmed_env, step_sec)
           reaper.SetMediaItemInfo_Value(item, "D_POSITION", aligned_pos)
