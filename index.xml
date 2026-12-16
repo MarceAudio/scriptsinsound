@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="f6c0b4afb4a7fab6fb8d3c794d6af2040cf33f61">
+<index version="1" name="scriptsinsound" commit="361c4183675de68c3b5ae448de36467a30235aed">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -48,7 +48,7 @@ Requiere la extension SWS (2.12.1 o superior).]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/b4d1e02f9fb48842760d64487db120968b91cbdd/Items/Items%20Dynamic%20Range%20Adjustment.lua</source>
       </version>
     </reapack>
-    <reapack name="Smart visual trim.lua" type="script" desc="Smart visual trim &amp; waveform-shape align to upper &quot;enUS reference&quot; (supports contiguous multi-item phrases)">
+    <reapack name="Smart visual trim.lua" type="script" desc="Smart visual trim &amp; waveform-shape align to upper &quot;enUS reference&quot; (Core-to-Edge RMS detection)">
       <version name="2.1" author="MarceAudio" time="2026-12-16T15:33:46Z">
         <changelog><![CDATA[- Finds nearest track named "enUS reference" strictly ABOVE the target track.
 - Trims leading/trailing clicks and breaths using sustained energy detection without splitting internal pauses.
@@ -73,6 +73,12 @@ Requiere la extension SWS (2.12.1 o superior).]]></changelog>
 - Lowers visual peak threshold to 0.8% (-42 dB relative to clip peak) so quiet vocal tails are never cut off.
 - Keeps proportional fade-in/fade-out capped at 100 ms on outer boundaries.]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/f6c0b4afb4a7fab6fb8d3c794d6af2040cf33f61/Items/Smart%20visual%20trim.lua</source>
+      </version>
+      <version name="6.0" author="MarceAudio" time="2026-12-16T18:34:32Z">
+        <changelog><![CDATA[- Uses two-stage Core-to-Edge RMS envelope analysis: finds main vocal syllables first, then expands outward until the waveform flattens into noise floor.
+- Guarantees trimming long trailing/leading silences while preserving soft vocal attacks and tails.
+- Supports contiguous multi-item phrases and proportional fades capped at 100 ms.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/361c4183675de68c3b5ae448de36467a30235aed/Items/Smart%20visual%20trim.lua</source>
       </version>
     </reapack>
   </category>
