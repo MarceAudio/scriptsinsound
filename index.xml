@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="0fbfe3e42ebd424a5c7e79857890c7daac93d865">
+<index version="1" name="scriptsinsound" commit="f6c0b4afb4a7fab6fb8d3c794d6af2040cf33f61">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -48,7 +48,7 @@ Requiere la extension SWS (2.12.1 o superior).]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/b4d1e02f9fb48842760d64487db120968b91cbdd/Items/Items%20Dynamic%20Range%20Adjustment.lua</source>
       </version>
     </reapack>
-    <reapack name="Smart visual trim.lua" type="script" desc="Smart visual trim &amp; onset/shape align to upper &quot;enUS reference&quot; track">
+    <reapack name="Smart visual trim.lua" type="script" desc="Smart visual trim &amp; waveform-shape align to upper &quot;enUS reference&quot; (supports contiguous multi-item phrases)">
       <version name="2.1" author="MarceAudio" time="2026-12-16T15:33:46Z">
         <changelog><![CDATA[- Finds nearest track named "enUS reference" strictly ABOVE the target track.
 - Trims leading/trailing clicks and breaths using sustained energy detection without splitting internal pauses.
@@ -67,6 +67,12 @@ Requiere la extension SWS (2.12.1 o superior).]]></changelog>
 - Anchors alignment to the visual onset of the reference waveform within a focused search window.
 - Keeps proportional fade-in/fade-out capped at 100 ms.]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/0fbfe3e42ebd424a5c7e79857890c7daac93d865/Items/Smart%20visual%20trim.lua</source>
+      </version>
+      <version name="5.0" author="MarceAudio" time="2026-12-16T16:10:48Z">
+        <changelog><![CDATA[- Groups contiguous/touching selected items on the same track so RX split edits move together without overlapping.
+- Lowers visual peak threshold to 0.8% (-42 dB relative to clip peak) so quiet vocal tails are never cut off.
+- Keeps proportional fade-in/fade-out capped at 100 ms on outer boundaries.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/f6c0b4afb4a7fab6fb8d3c794d6af2040cf33f61/Items/Smart%20visual%20trim.lua</source>
       </version>
     </reapack>
   </category>
