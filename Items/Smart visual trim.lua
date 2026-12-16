@@ -1,28 +1,23 @@
--- @description Smart visual trim (adaptive relative threshold) & waveform-shape align to upper "enUS reference"
+-- @description Smart visual trim & onset/shape align to upper "enUS reference" track
 -- @author MarceAudio
--- @version 3.0
+-- @version 4.0
 -- @changelog
---   - Replaced fixed dB threshold with per-item adaptive threshold relative to each clip's own voice level and noise floor.
---   - Prevents over-trimming quiet recordings or quiet tails regardless of overall gain differences.
+--   - Uses visual peak-height threshold (3.5% of visible clip peak) with 20ms click rejection to preserve soft starts and tails.
+--   - Anchors alignment to the visual onset of the reference waveform within a focused search window.
 --   - Keeps proportional fade-in/fade-out capped at 100 ms.
 
 -- ================= CONFIGURACIÓN AJUSTABLE =================
 local REF_TRACK_NAME      = "enUS reference"
-local ENV_STEP_MS         = 10     -- Resolución de análisis en ms (10ms = alta precisión en ataques/colas)
-local RELATIVE_DROP_DB    = 26.0   -- Cuántos dB por debajo del nivel medio de voz del clip se considera silencio
-local NOISE_MARGIN_DB     = 6.0    -- Margen mínimo por encima del piso de ruido propio del clip (dB)
-local MIN_SUSTAIN_MS      = 45     -- Duración mínima sostenida para ignorar chasquidos aislados (ms)
-local PAD_START_MS        = 20     -- Aire antes del inicio detectado (ms)
-local PAD_END_MS          = 40     -- Aire después del final detectado (ms)
+local ENV_STEP_MS         = 10     -- Resolución visual en ms (10ms)
+local VISUAL_MIN_RATIO    = 0.035  -- Altura visual mínima respecto al pico del ítem (0.035 = 3.5% de la altura visible)
+local MIN_SUSTAIN_MS      = 20     -- Ignora clicks aislados menores a 20ms sin comerse consonantes suaves
+local PAD_START_MS        = 25     -- Aire antes del inicio detectado (ms)
+local PAD_END_MS          = 45     -- Aire después del final detectado (ms)
 local FADE_RATIO          = 0.08   -- Proporción del fade respecto al largo del ítem (8% de cada lado)
 local MAX_FADE_MS         = 100    -- Duración máxima del fade-in / fade-out en ms (100 ms)
-local MIN_FADE_MS         = 8      -- Duración mínima de seguridad para evitar clicks (ms)
-local SEARCH_RADIUS_SEC   = 5.0    -- Radio de búsqueda (seg) hacia izquierda/derecha para encajar la onda
+local MIN_FADE_MS         = 10     -- Duración mínima de seguridad (ms)
+local SEARCH_RADIUS_SEC   = 2.0    -- Radio máximo de búsqueda para alinear (seg)
 -- ===========================================================
-
-local function db_to_linear(db)
-  return 10 ^ (db / 20.0)
-end
 
 -- Busca el track "enUS reference" más cercano estrictamente ARRIBA del track dado
 local function find_upper_ref_track(target_track)
@@ -37,13 +32,13 @@ local function find_upper_ref_track(target_track)
   return nil
 end
 
--- Extrae envolvente visual (picos por ventana)
+-- Extrae envolvente visual ÚNICAMENTE del rango visible del ítem (start_off -> duration)
 local function get_visual_envelope(take, start_off, duration, step_sec)
   local num_steps = math.floor(duration / step_sec)
-  if num_steps < 1 then return {} end
+  if num_steps < 1 then return {}, 0.0 end
 
   local accessor = reaper.CreateTakeAudioAccessor(take)
-  if not accessor then return {} end
+  if not accessor then return {}, 0.0 end
 
   local source = reaper.GetMediaItemTake_Source(take)
   local sr = reaper.GetMediaSourceSampleRate(source)
@@ -54,6 +49,7 @@ local function get_visual_envelope(take, start_off, duration, step_sec)
   local samples_per_step = math.max(1, math.floor(sr * step_sec))
   local buf = reaper.new_array(samples_per_step * ch)
   local env = {}
+  local max_peak = 0.0
 
   for i = 0, num_steps - 1 do
     local t = start_off + (i * step_sec)
@@ -67,51 +63,29 @@ local function get_visual_envelope(take, start_off, duration, step_sec)
       if v > peak then peak = v end
     end
     env[i + 1] = peak
+    if peak > max_peak then max_peak = peak end
   end
 
   reaper.DestroyAudioAccessor(accessor)
-  return env
+  return env, max_peak
 end
 
--- Calcula un umbral adaptativo propio del clip (independiente de si está grabado fuerte o despacio)
-local function compute_adaptive_threshold(env)
-  local sorted = {}
-  for i = 1, #env do
-    sorted[i] = env[i]
-  end
-  table.sort(sorted)
-
-  local n = #sorted
-  if n == 0 then return 0.0 end
-
-  -- Percentil 15% = estimación del piso de ruido/silencio del clip
-  local noise_idx = math.max(1, math.floor(n * 0.15))
-  local noise_floor = sorted[noise_idx]
-
-  -- Percentil 85% = estimación del cuerpo principal de voz (ignora picos sueltos)
-  local voice_idx = math.max(1, math.floor(n * 0.85))
-  local voice_body = sorted[voice_idx]
-
-  if voice_body <= 1e-7 then
-    return 1.0 -- Clip vacío
-  end
-
-  -- Umbral relativo al cuerpo de voz del clip, pero siempre por encima de su piso de ruido
-  local thresh_from_voice = voice_body * db_to_linear(-RELATIVE_DROP_DB)
-  local thresh_from_noise = noise_floor * db_to_linear(NOISE_MARGIN_DB)
-
-  return math.max(thresh_from_voice, thresh_from_noise)
-end
-
--- Detecta bordes exteriores usando el umbral adaptativo del propio ítem
-local function find_smart_bounds(env, step_sec, item_len)
+-- Detecta bordes visibles (como los dibuja REAPER en pantalla) sin cortar entradas/colas suaves
+local function find_visual_bounds(env, max_peak, step_sec, item_len)
   local total = #env
-  if total == 0 then return nil, nil end
+  if total == 0 or max_peak <= 1e-7 then return nil, nil end
 
-  local thresh = compute_adaptive_threshold(env)
+  -- Calcular piso de ruido mínimo del ítem (percentil 5%)
+  local sorted = {}
+  for i = 1, total do sorted[i] = env[i] end
+  table.sort(sorted)
+  local noise_floor = sorted[math.max(1, math.floor(total * 0.05))]
+
+  -- Umbral visual: 3.5% de la altura máxima visible del ítem, o 2.5x el piso de ruido
+  local thresh = math.max(max_peak * VISUAL_MIN_RATIO, noise_floor * 2.5)
   local req_steps = math.max(1, math.ceil((MIN_SUSTAIN_MS / 1000.0) / step_sec))
 
-  -- Inicio sostenido desde la izquierda
+  -- Inicio visible desde la izquierda
   local start_idx = nil
   local consec = 0
   for i = 1, total do
@@ -128,7 +102,7 @@ local function find_smart_bounds(env, step_sec, item_len)
 
   if not start_idx then return nil, nil end
 
-  -- Final sostenido desde la derecha
+  -- Final visible desde la derecha
   local end_idx = total
   consec = 0
   for i = total, start_idx, -1 do
@@ -150,7 +124,7 @@ local function find_smart_bounds(env, step_sec, item_len)
   return trim_start, trim_end, start_idx, end_idx
 end
 
--- Construye la envolvente visual del track de referencia en un rango de tiempo del proyecto
+-- Construye la envolvente visual del track de referencia en un rango de tiempo
 local function get_ref_timeline_envelope(ref_track, range_start, range_end, step_sec)
   local total_steps = math.ceil((range_end - range_start) / step_sec)
   local ref_env = {}
@@ -192,7 +166,7 @@ local function get_ref_timeline_envelope(ref_track, range_start, range_end, step
   return ref_env
 end
 
--- Encuentra la posición donde la silueta normalizada del ítem coincide con la referencia
+-- Alinea combinando la silueta visual + el arranque de la onda de referencia
 local function match_visual_position(ref_track, current_pos, trimmed_env, step_sec)
   local n = #trimmed_env
   if n < 3 then return current_pos end
@@ -203,7 +177,6 @@ local function match_visual_position(ref_track, current_pos, trimmed_env, step_s
   end
   if max_v <= 0.0 then return current_pos end
 
-  -- Normalización perceptual independiente del volumen absoluto
   local norm_item = {}
   local mean_item = 0.0
   for i = 1, n do
@@ -251,9 +224,18 @@ local function match_visual_position(ref_track, current_pos, trimmed_env, step_s
       local denom = math.sqrt(den_a * den_b)
       if denom > 1e-9 then
         local corr = num / denom
+
+        -- Bonus de arranque visual: premiar cuando el inicio del ítem coincide con un inicio de onda en la referencia
+        local prev_energy = (shift > 0) and (ref_env[shift] / local_max) or 0.0
+        local curr_energy = ref_env[shift + 1] / local_max
+        local onset_bonus = 0.0
+        if curr_energy > 0.04 and prev_energy < 0.03 then
+          onset_bonus = 0.15
+        end
+
         local candidate_pos = search_start + (shift * step_sec)
-        local dist_penalty = math.abs(candidate_pos - current_pos) * 0.012
-        local score = corr - dist_penalty
+        local dist_penalty = math.abs(candidate_pos - current_pos) * 0.04
+        local score = corr + onset_bonus - dist_penalty
 
         if score > best_score then
           best_score = score
@@ -305,8 +287,11 @@ local function main()
         local orig_offset = reaper.GetMediaItemTakeInfo_Value(take, "D_STARTOFFS")
         local playrate    = reaper.GetMediaItemTakeInfo_Value(take, "D_PLAYRATE")
 
-        local full_env = get_visual_envelope(take, orig_offset, orig_len * playrate, step_sec * playrate)
-        local trim_start, trim_end, s_idx, e_idx = find_smart_bounds(full_env, step_sec, orig_len)
+        -- 1. Leer únicamente la porción visible del ítem
+        local full_env, max_peak = get_visual_envelope(take, orig_offset, orig_len * playrate, step_sec * playrate)
+
+        -- 2. Recortar bordes según altura visual (3.5% del pico)
+        local trim_start, trim_end, s_idx, e_idx = find_visual_bounds(full_env, max_peak, step_sec, orig_len)
 
         if trim_start and trim_end then
           local new_len    = trim_end - trim_start
@@ -320,7 +305,7 @@ local function main()
           reaper.SetMediaItemTakeInfo_Value(take, "D_STARTOFFS", new_offset)
           reaper.SetMediaItemInfo_Value(item, "D_LENGTH", new_len)
 
-          -- Fades proporcionales al largo final (máx 100 ms)
+          -- 3. Fades proporcionales al largo final (máx 100 ms)
           local max_fade_sec = MAX_FADE_MS / 1000.0
           local min_fade_sec = MIN_FADE_MS / 1000.0
           local prop_fade    = new_len * FADE_RATIO
@@ -330,7 +315,7 @@ local function main()
           reaper.SetMediaItemInfo_Value(item, "D_FADEINLEN", final_fade)
           reaper.SetMediaItemInfo_Value(item, "D_FADEOUTLEN", final_fade)
 
-          -- Alineación por correlación visual normalizada
+          -- 4. Alinear al arranque y silueta de la referencia superior
           local trimmed_current_pos = orig_pos + trim_start
           local aligned_pos = match_visual_position(ref_track, trimmed_current_pos, trimmed_env, step_sec)
           reaper.SetMediaItemInfo_Value(item, "D_POSITION", aligned_pos)
