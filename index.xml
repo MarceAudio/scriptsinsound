@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="b19a792b8f340a2f95e25d57b070de98e0415d47">
+<index version="1" name="scriptsinsound" commit="bef4510538db1873d0e9b22f6a31c748c411c29c">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -46,6 +46,15 @@ Requiere la extension SWS (2.12.1 o superior).]]></changelog>
 Nueva interfaz grafica moderna dibujada con gfx (modo oscuro, bordes redondeados y atajos de teclado).
 Requiere la extension SWS (2.12.1 o superior).]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/b4d1e02f9fb48842760d64487db120968b91cbdd/Items/Items%20Dynamic%20Range%20Adjustment.lua</source>
+      </version>
+    </reapack>
+    <reapack name="Smart visual trim.lua" type="script" desc="Smart visual trim &amp; waveform-shape align to upper &quot;enUS reference&quot; track with proportional fades">
+      <version name="2.1" author="MarceAudio" time="2026-12-16T15:33:46Z">
+        <changelog><![CDATA[- Finds nearest track named "enUS reference" strictly ABOVE the target track.
+- Trims leading/trailing clicks and breaths using sustained energy detection without splitting internal pauses.
+- Aligns each item by matching its visual waveform envelope shape against the reference stem.
+- Adds proportional fade-in and fade-out relative to trimmed item length (capped at 100 ms).]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/bef4510538db1873d0e9b22f6a31c748c411c29c/Items/Smart%20visual%20trim.lua</source>
       </version>
     </reapack>
   </category>
