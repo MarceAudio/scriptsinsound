@@ -1,4 +1,4 @@
--- @description Import new enUS reference region matching (Modern GUI)
+-- @description Import new enUS reference region matching 
 -- @author MarceAudio
 -- @version 2.0
 -- @changelog
