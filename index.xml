@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="1b4fb3923ab9462947b3abb761461f64db30e857">
+<index version="1" name="scriptsinsound" commit="775c8fce27cc40ff11bfbcdb2366cba0b924acf3">
   <category name="Import">
-    <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
+    <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching (Modern GUI)">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
         <changelog><![CDATA[Importar audios nuevos a regiones asignadas a render.
 Copia los audios a la carpeta de media del proyecto.
 Los ubica en el track "enUS reference new" al inicio de la región con el mismo nombre.]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/d55ade52df688a6cb81594d280629cc30e3a77aa/Import/Import%20new%20enUS%20reference%20region%20matching.lua</source>
+      </version>
+      <version name="2.0" author="MarceAudio" time="2026-12-16T13:21:17Z">
+        <changelog><![CDATA[Interfaz grafica moderna y redondeada (gfx).
+Permite elegir entre regiones asignadas al track "vo loc" en Render Matrix o todas las regiones del proyecto.
+Incluye campo para pegar/escribir ruta (Ctrl+V) y boton para abrir el explorador de carpetas del sistema.
+Asigna color celeste claro al track "enUS reference new".]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/775c8fce27cc40ff11bfbcdb2366cba0b924acf3/Import/Import%20new%20enUS%20reference%20region%20matching.lua</source>
       </version>
     </reapack>
   </category>
