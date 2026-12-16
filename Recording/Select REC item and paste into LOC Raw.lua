@@ -1,9 +1,9 @@
 -- @description Select REC item and paste into LOC RAW
--- @version 1.0
+-- @version 1.1
 -- @author MarceAudio
 -- @changelog
 --   Copy selected item to LOC Raw aligned to enUS reference
---   If an item already exists in LOC Raw, append to its end.
+--   Handles shifted items within the current reference region, fills gaps after the first item, and appends after touching/overlapping items.
 
 local REF_TRACK_NAME = "enUS reference"
 local DEST_TRACK_NAME = "LOC Raw"
@@ -21,14 +21,14 @@ function FindTrackByName(name)
     return nil
 end
 
-function FindReferenceItem(track, pos)
-
+-- Devuelve el item de referencia correspondiente y el inicio del siguiente item de referencia (limite de region)
+function FindReferenceBounds(track, pos)
     local itemCount = reaper.CountTrackMediaItems(track)
     local bestItem = nil
     local bestStart = -math.huge
+    local nextRefStart = math.huge
 
     for i = 0, itemCount - 1 do
-
         local item = reaper.GetTrackMediaItem(track, i)
         local startPos = reaper.GetMediaItemInfo_Value(item, "D_POSITION")
 
@@ -36,49 +36,59 @@ function FindReferenceItem(track, pos)
             bestStart = startPos
             bestItem = item
         end
-
     end
 
-    return bestItem
+    if bestItem then
+        for i = 0, itemCount - 1 do
+            local item = reaper.GetTrackMediaItem(track, i)
+            local startPos = reaper.GetMediaItemInfo_Value(item, "D_POSITION")
+            if startPos > bestStart + TOLERANCE and startPos < nextRefStart then
+                nextRefStart = startPos
+            end
+        end
+    end
+
+    return bestItem, bestStart, nextRefStart
 end
 
-function GetChainEnd(destTrack, refStart)
+function GetPastePosition(destTrack, refStart, nextRefStart)
     local itemCount = reaper.CountTrackMediaItems(destTrack)
+    local regionItems = {}
 
-    local chainEnd = nil
-
+    -- Recolectar los items en LOC Raw que pertenecen a la region actual
     for i = 0, itemCount - 1 do
         local item = reaper.GetTrackMediaItem(destTrack, i)
-
         local pos = reaper.GetMediaItemInfo_Value(item, "D_POSITION")
         local len = reaper.GetMediaItemInfo_Value(item, "D_LENGTH")
         local itemEnd = pos + len
 
-        if math.abs(pos - refStart) < TOLERANCE then
-            chainEnd = itemEnd
+        -- Pertenece a la region si empieza antes de la siguiente referencia y termina despues del inicio de la actual
+        if pos < nextRefStart - TOLERANCE and itemEnd > refStart + TOLERANCE then
+            table.insert(regionItems, { pos = pos, endPos = itemEnd })
         end
     end
 
-    if not chainEnd then
+    -- Si no hay ningun item en la region, alinear al comienzo de la referencia
+    if #regionItems == 0 then
         return refStart
     end
 
-    local changed = true
+    -- Ordenar los items encontrados por su posicion de inicio
+    table.sort(regionItems, function(a, b) return a.pos < b.pos end)
 
-    while changed do
-        changed = false
+    -- Partir desde el filo del primer item existente en la region
+    local chainEnd = regionItems[1].endPos
 
-        for i = 0, itemCount - 1 do
-            local item = reaper.GetTrackMediaItem(destTrack, i)
-
-            local pos = reaper.GetMediaItemInfo_Value(item, "D_POSITION")
-            local len = reaper.GetMediaItemInfo_Value(item, "D_LENGTH")
-            local itemEnd = pos + len
-
-            if math.abs(pos - chainEnd) < TOLERANCE then
-                chainEnd = itemEnd
-                changed = true
+    -- Si los siguientes items estan pegados o superpuestos, avanzar hasta el final del ultimo.
+    -- Si hay un hueco entre el primero y el segundo, detenerse para insertarlo en el espacio libre.
+    for i = 2, #regionItems do
+        local item = regionItems[i]
+        if item.pos <= chainEnd + TOLERANCE then
+            if item.endPos > chainEnd then
+                chainEnd = item.endPos
             end
+        else
+            break
         end
     end
 
@@ -109,23 +119,19 @@ end
 
 local selPos = reaper.GetMediaItemInfo_Value(selectedItem, "D_POSITION")
 
-local refItem = FindReferenceItem(refTrack, selPos)
+local refItem, refStart, nextRefStart = FindReferenceBounds(refTrack, selPos)
 
 if not refItem then
     reaper.ShowMessageBox("No matching reference item found.", "Error", 0)
     return
 end
 
-local refStart = reaper.GetMediaItemInfo_Value(refItem, "D_POSITION")
-
-local pastePos = GetChainEnd(destTrack, refStart)
+local pastePos = GetPastePosition(destTrack, refStart, nextRefStart)
 
 reaper.SelectAllMediaItems(0, false)
 reaper.SetMediaItemSelected(selectedItem, true)
 
 reaper.Main_OnCommand(40698, 0) -- Copy items
-
-local trackIndex = reaper.GetMediaTrackInfo_Value(destTrack, "IP_TRACKNUMBER") - 1
 
 reaper.SetOnlyTrackSelected(destTrack)
 reaper.SetEditCurPos(pastePos, false, false)
