@@ -1,14 +1,15 @@
--- @description Align items by closest Take Marker (Split + 1-to-1 + Delete short remnants)
+-- @description Align items by closest Take Marker (Split + 1-to-1 + Max distance + Cleanup)
 -- @author MarceAudio
--- @version 2.2
+-- @version 2.3
 -- @changelog
---   Corta (split) el item destino en sus Take Markers y alinea 1 a 1 por menor distancia.
---   El item/track de referencia queda intacto siempre.
---   Elimina automaticamente los pedacitos cortitos sobrantes que generan superposiciones/ruido.
+--   Corrige saltos lejanos agregando MAX_ALIGN_DIST_SEC (1.5 s por defecto).
+--   Permite seleccionar 2 o mas items: el track superior queda fijo como referencia y los demas se alinean.
+--   Corrige la limpieza de segmentos cortos (< MIN_ITEM_LEN_SEC) tras SplitMediaItem.
 
 -- ============================================================================
 -- PARAMETROS AJUSTABLES
 -- ============================================================================
+local MAX_ALIGN_DIST_SEC = 1.50  -- Distancia maxima (en segundos) para emparejar un take marker con la referencia.
 local DELETE_SHORT_ITEMS = true  -- true = borra los recortes cortitos generados tras el split
 local MIN_ITEM_LEN_SEC   = 0.10  -- Duracion minima en segundos (0.10 = 100 ms). Menor a esto se borra.
 
@@ -21,7 +22,7 @@ local function get_track_number(item)
   return reaper.GetMediaTrackInfo_Value(tr, "IP_TRACKNUMBER")
 end
 
--- Devuelve tabla con los take markers visibles de un item
+-- Devuelve tabla ordenada con los take markers visibles de un item
 -- { { abs = pos_timeline, src = src_pos, rel = rel_in_item }, ... }
 local function get_item_take_markers(item)
   local take = reaper.GetActiveTake(item)
@@ -55,24 +56,27 @@ local function get_item_take_markers(item)
   return markers, take
 end
 
--- Emparejamiento 1 a 1 greedy por menor distancia
+-- Emparejamiento 1 a 1 greedy por menor distancia, respetando MAX_ALIGN_DIST_SEC
 local function match_markers_one_to_one(dst_markers, ref_abs_list)
   local candidates = {}
 
   for di, dm in ipairs(dst_markers) do
     for ri, r_pos in ipairs(ref_abs_list) do
-      candidates[#candidates + 1] = {
-        di   = di,
-        ri   = ri,
-        dist = math.abs(r_pos - dm.abs)
-      }
+      local dist = math.abs(r_pos - dm.abs)
+      if dist <= MAX_ALIGN_DIST_SEC then
+        candidates[#candidates + 1] = {
+          di   = di,
+          ri   = ri,
+          dist = dist
+        }
+      end
     end
   end
 
   table.sort(candidates, function(a, b) return a.dist < b.dist end)
 
-  local used_dst = {}
-  local used_ref = {}
+  local used_dst  = {}
+  local used_ref  = {}
   local match_map = {} -- match_map[di] = ref_abs_pos
 
   for _, c in ipairs(candidates) do
@@ -94,58 +98,74 @@ local function align_item_by_split(dst_item, ref_abs_list)
   end
 
   local match_map = match_markers_one_to_one(dst_markers, ref_abs_list)
-  local track = reaper.GetMediaItem_Track(dst_item)
-  local item_pos = reaper.GetMediaItemInfo_Value(dst_item, "D_POSITION")
-  local item_end = item_pos + reaper.GetMediaItemInfo_Value(dst_item, "D_LENGTH")
+  local track     = reaper.GetMediaItem_Track(dst_item)
+  local item_pos  = reaper.GetMediaItemInfo_Value(dst_item, "D_POSITION")
+  local item_end  = item_pos + reaper.GetMediaItemInfo_Value(dst_item, "D_LENGTH")
 
-  -- Caso simple: solo 1 take marker y esta emparejado -> mover el item entero sin cortar
-  if #dst_markers == 1 and match_map[1] then
-    local diff = match_map[1] - dst_markers[1].abs
-    reaper.SetMediaItemInfo_Value(dst_item, "D_POSITION", item_pos + diff)
+  -- Caso simple: solo 1 take marker -> mover el item entero si tiene pareja dentro de MAX_ALIGN_DIST_SEC
+  if #dst_markers == 1 then
+    if match_map[1] then
+      local diff = match_map[1] - dst_markers[1].abs
+      reaper.SetMediaItemInfo_Value(dst_item, "D_POSITION", item_pos + diff)
+    end
     return 0
   end
 
-  -- Recolectar los segmentos resultantes del split
-  -- segments[1] = trozo previo al primer corte
-  -- segments[di + 1] = trozo que comienza en dst_markers[di]
+  -- Cortar de derecha a izquierda para no alterar el item base mientras se splitea
   local segments = {}
-  local current_item = dst_item
+  local did_split = false
 
-  -- Cortar de derecha a izquierda para no desfasar los indices
   for di = #dst_markers, 1, -1 do
     local cut_pos = dst_markers[di].abs
-    -- Evitar cortes pegados al borde exacto que generan basura de 0 ms
-    if cut_pos > item_pos + 0.001 and cut_pos < item_end - 0.001 then
-      local right_item = reaper.SplitMediaItem(current_item, cut_pos)
+    if cut_pos > item_pos + 0.0005 and cut_pos < item_end - 0.0005 then
+      local right_item = reaper.SplitMediaItem(dst_item, cut_pos)
       if right_item then
+        did_split = true
         segments[#segments + 1] = {
-          item = right_item,
-          di   = di,
+          item     = right_item,
+          di       = di,
           orig_abs = cut_pos
         }
       end
+    elseif math.abs(cut_pos - item_pos) <= 0.0005 then
+      -- Si el primer take marker esta justo en el borde izquierdo, su segmento es dst_item
+      segments[#segments + 1] = {
+        item     = dst_item,
+        di       = di,
+        orig_abs = item_pos,
+        is_left  = true
+      }
     end
   end
 
-  -- Agregar el primer trozo (izquierdo del todo)
-  segments[#segments + 1] = {
-    item = current_item,
-    di   = nil,
-    orig_abs = item_pos
-  }
-
-  -- Mover solo los segmentos cuyo take marker fue emparejado
+  -- Asegurar que dst_item (el primer trozo a la izquierda) este en la lista de segments
+  local has_left = false
   for _, seg in ipairs(segments) do
-    if seg.di and match_map[seg.di] then
-      local diff = match_map[seg.di] - seg.orig_abs
+    if seg.item == dst_item then
+      has_left = true
+      break
+    end
+  end
+  if not has_left then
+    segments[#segments + 1] = {
+      item     = dst_item,
+      di       = nil,
+      orig_abs = item_pos
+    }
+  end
+
+  -- Mover unicamente los segmentos cuyo take marker fue emparejado
+  for _, seg in ipairs(segments) do
+    if seg.di and match_map[seg.di] and reaper.ValidatePtr2(0, seg.item, "MediaItem*") then
+      local diff  = match_map[seg.di] - seg.orig_abs
       local cur_p = reaper.GetMediaItemInfo_Value(seg.item, "D_POSITION")
       reaper.SetMediaItemInfo_Value(seg.item, "D_POSITION", cur_p + diff)
     end
   end
 
-  -- Limpieza: borrar cualquier segmento que haya quedado mas corto que MIN_ITEM_LEN_SEC
+  -- Limpieza post-corte: borrar cualquier segmento generado cuya duracion sea menor a MIN_ITEM_LEN_SEC
   local deleted_count = 0
-  if DELETE_SHORT_ITEMS then
+  if DELETE_SHORT_ITEMS and did_split then
     for _, seg in ipairs(segments) do
       if reaper.ValidatePtr2(0, seg.item, "MediaItem*") then
         local len = reaper.GetMediaItemInfo_Value(seg.item, "D_LENGTH")
@@ -167,48 +187,50 @@ local function main()
   local sel_items  = reaper.CountSelectedMediaItems(0)
   local sel_tracks = reaper.CountSelectedTracks(0)
 
-  reaper.Undo_BeginBlock()
-  reaper.PreventUIRefresh(1)
+  local ref_abs   = {}
+  local dst_items = {}
 
-  -- MODO 1: Exactamente 2 items seleccionados
-  if sel_items == 2 then
-    local item_a = reaper.GetSelectedMediaItem(0, 0)
-    local item_b = reaper.GetSelectedMediaItem(0, 1)
+  -- MODO 1: 2 o mas items seleccionados
+  if sel_items >= 2 then
+    -- Encontrar el menor numero de track (el track de mas arriba) entre los items seleccionados
+    local min_tr_num = math.huge
+    local selected_list = {}
 
-    local tr_a = get_track_number(item_a)
-    local tr_b = get_track_number(item_b)
+    for i = 0, sel_items - 1 do
+      local item = reaper.GetSelectedMediaItem(0, i)
+      local tr_num = get_track_number(item)
+      if tr_num < min_tr_num then
+        min_tr_num = tr_num
+      end
+      selected_list[#selected_list + 1] = { item = item, tr_num = tr_num }
+    end
 
-    if tr_a == tr_b then
-      reaper.PreventUIRefresh(-1)
+    -- Separar referencia (track superior) y destino (todos los demas tracks inferiores)
+    for _, entry in ipairs(selected_list) do
+      if entry.tr_num == min_tr_num then
+        local ms = get_item_take_markers(entry.item)
+        for _, m in ipairs(ms) do
+          ref_abs[#ref_abs + 1] = m.abs
+        end
+      else
+        dst_items[#dst_items + 1] = entry.item
+      end
+    end
+
+    if #dst_items == 0 then
       reaper.ShowMessageBox(
-        "Los dos ítems seleccionados están en el mismo track.\nColocá el de referencia arriba y el que querés alinear debajo.",
+        "Todos los ítems seleccionados están en el mismo track.\nColocá la referencia arriba y los ítems a alinear en un track debajo.",
         "Mismo track", 0
       )
       return
     end
 
-    local ref_item, dst_item
-    if tr_a < tr_b then
-      ref_item, dst_item = item_a, item_b
-    else
-      ref_item, dst_item = item_b, item_a
-    end
-
-    local ref_markers = get_item_take_markers(ref_item)
-    if #ref_markers == 0 then
-      reaper.PreventUIRefresh(-1)
-      reaper.ShowMessageBox("El ítem de referencia (track de arriba) no tiene take markers visibles.", "Sin referencia", 0)
+    if #ref_abs == 0 then
+      reaper.ShowMessageBox("Los ítems de referencia (track de arriba) no tienen take markers visibles.", "Sin referencia", 0)
       return
     end
 
-    local ref_abs = {}
-    for _, m in ipairs(ref_markers) do
-      ref_abs[#ref_abs + 1] = m.abs
-    end
-
-    align_item_by_split(dst_item, ref_abs)
-
-  -- MODO 2: 2 tracks seleccionados
+  -- MODO 2: 2 tracks seleccionados (y menos de 2 items seleccionados)
   elseif sel_tracks == 2 then
     local tr_a = reaper.GetSelectedTrack(0, 0)
     local tr_b = reaper.GetSelectedTrack(0, 1)
@@ -223,7 +245,6 @@ local function main()
       ref_track, dst_track = tr_b, tr_a
     end
 
-    local ref_abs = {}
     local ref_item_count = reaper.CountTrackMediaItems(ref_track)
     for i = 0, ref_item_count - 1 do
       local item = reaper.GetTrackMediaItem(ref_track, i)
@@ -234,36 +255,35 @@ local function main()
     end
 
     if #ref_abs == 0 then
-      reaper.PreventUIRefresh(-1)
       reaper.ShowMessageBox("El track de referencia (arriba) no tiene take markers visibles.", "Sin referencia", 0)
       return
     end
 
-    table.sort(ref_abs)
-
-    -- Guardar todos los items originales antes de cortar para no reprocesar los nuevos trozos
-    local dst_items = {}
     local dst_item_count = reaper.CountTrackMediaItems(dst_track)
     for i = 0, dst_item_count - 1 do
       dst_items[#dst_items + 1] = reaper.GetTrackMediaItem(dst_track, i)
     end
 
-    for _, dst_item in ipairs(dst_items) do
-      align_item_by_split(dst_item, ref_abs)
-    end
-
   else
-    reaper.PreventUIRefresh(-1)
     reaper.ShowMessageBox(
-      "Seleccioná:\n• 2 ítems (uno en el track de referencia arriba y otro debajo), o\n• 2 tracks (el de arriba como referencia y el de abajo para alinear).",
+      "Seleccioná:\n• 2 o más ítems (los del track de arriba quedan fijos como referencia), o\n• 2 tracks (el de arriba como referencia y el de abajo para alinear).",
       "Selección inválida", 0
     )
     return
   end
 
+  table.sort(ref_abs)
+
+  reaper.Undo_BeginBlock()
+  reaper.PreventUIRefresh(1)
+
+  for _, dst_item in ipairs(dst_items) do
+    align_item_by_split(dst_item, ref_abs)
+  end
+
   reaper.PreventUIRefresh(-1)
   reaper.UpdateArrange()
-  reaper.Undo_EndBlock("Align items by closest Take Marker (Split + Cleanup)", -1)
+  reaper.Undo_EndBlock("Align items by closest Take Marker (v2.3)", -1)
 end
 
 main()
