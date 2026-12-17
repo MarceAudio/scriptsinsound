@@ -1,10 +1,10 @@
--- @description Add Take Markers on transients (Modern Dark GUI)
+-- @description Add Take Markers on transients (Modern Dark GUI + Silence Gap / Release)
 -- @author MarceAudio
--- @version 2.1
+-- @version 2.2
 -- @changelog
---   Interfaz grafica oscura y redondeada (gfx) para afinar umbrales en tiempo real.
---   Guarda automaticamente los ultimos valores usados (ExtState).
---   Exige separacion minima configurable entre take markers y filtra respiraciones/clicks.
+--   Agrega el parametro "Silencio min. (ms)" (release/rearmado) para colocar
+--   1 solo take marker por frase/globito de waveform e ignorar micro-pausas internas.
+--   Mantiene la interfaz grafica oscura y redondeada (gfx) con memoria ExtState.
 
 -- ============================================================================
 -- CONFIGURACION GENERAL
@@ -15,8 +15,9 @@ local MARKER_COLOR_HEX = 0x38BDF8 -- Celeste (nil = color por defecto de REAPER)
 
 -- Valores por defecto
 local DEF_SEP_MS   = "250"
-local DEF_THR_DB   = "-24.0"
-local DEF_HOLD_MS  = "20.0"
+local DEF_THR_DB   = "-20.0"
+local DEF_HOLD_MS  = "30.0"
+local DEF_GAP_MS   = "150.0"
 local DEF_WIN_MS   = "5.0"
 
 -- ============================================================================
@@ -78,9 +79,9 @@ local function point_in_rect(px, py, x, y, w, h)
 end
 
 -- ============================================================================
--- DETECCION DE TRANSIENTES
+-- DETECCION DE TRANSIENTES (CON HISTERESIS / SILENCIO MINIMO DE REARMADO)
 -- ============================================================================
-local function detect_valid_transients(item, take, thresh_amp, min_sep_ms, min_hold_ms, window_ms)
+local function detect_valid_transients(item, take, thresh_amp, min_sep_ms, min_hold_ms, min_gap_ms, window_ms)
   local src = reaper.GetMediaItemTake_Source(take)
   if not src then return {} end
 
@@ -98,6 +99,7 @@ local function detect_valid_transients(item, take, thresh_amp, min_sep_ms, min_h
 
   local win_samples      = math.max(1, math.floor(sr * (window_ms / 1000.0)))
   local min_hold_windows = math.max(1, math.ceil(min_hold_ms / window_ms))
+  local min_gap_windows  = math.max(1, math.ceil(min_gap_ms / window_ms))
   local min_sep_sec      = min_sep_ms / 1000.0
 
   local buf = reaper.new_array(win_samples * nch)
@@ -105,6 +107,7 @@ local function detect_valid_transients(item, take, thresh_amp, min_sep_ms, min_h
 
   local pos = 0.0
   local above_count = 0
+  local below_count = 0
   local candidate_time = nil
   local in_sound = false
   local last_accepted_rel_time = -math.huge
@@ -127,6 +130,9 @@ local function detect_valid_transients(item, take, thresh_amp, min_sep_ms, min_h
       local rms = math.sqrt(sum_sq / total_vals)
 
       if rms >= thresh_amp then
+        -- Volvio a haber sonido: se reinicia el contador de silencio
+        below_count = 0
+
         if not in_sound then
           if above_count == 0 then
             candidate_time = pos
@@ -142,9 +148,20 @@ local function detect_valid_transients(item, take, thresh_amp, min_sep_ms, min_h
           end
         end
       else
-        in_sound = false
-        above_count = 0
-        candidate_time = nil
+        if in_sound then
+          -- Ya estabamos dentro de un globito/frase: exigir silencio sostenido para rearmar
+          below_count = below_count + 1
+          if below_count >= min_gap_windows then
+            in_sound = false
+            above_count = 0
+            below_count = 0
+            candidate_time = nil
+          end
+        else
+          -- Aun no habia superado min_hold_windows (era un click/pop aislado): resetear
+          above_count = 0
+          candidate_time = nil
+        end
       end
     end
 
@@ -155,7 +172,7 @@ local function detect_valid_transients(item, take, thresh_amp, min_sep_ms, min_h
   return transients
 end
 
-local function procesar_items(min_sep_ms, thresh_db, min_hold_ms, window_ms, clear_old)
+local function procesar_items(min_sep_ms, thresh_db, min_hold_ms, min_gap_ms, window_ms, clear_old)
   local sel_count = reaper.CountSelectedMediaItems(0)
   if sel_count == 0 then
     return false, "Seleccioná al menos un ítem de audio en REAPER."
@@ -183,7 +200,9 @@ local function procesar_items(min_sep_ms, thresh_db, min_hold_ms, window_ms, cle
 
       local start_offs = reaper.GetMediaItemTakeInfo_Value(take, "D_STARTOFFS")
       local playrate   = reaper.GetMediaItemTakeInfo_Value(take, "D_PLAYRATE")
-      local transients = detect_valid_transients(item, take, thresh_amp, min_sep_ms, min_hold_ms, window_ms)
+      local transients = detect_valid_transients(
+        item, take, thresh_amp, min_sep_ms, min_hold_ms, min_gap_ms, window_ms
+      )
 
       for _, rel_t in ipairs(transients) do
         local src_pos = start_offs + (rel_t * playrate)
@@ -196,7 +215,7 @@ local function procesar_items(min_sep_ms, thresh_db, min_hold_ms, window_ms, cle
 
   reaper.PreventUIRefresh(-1)
   reaper.UpdateArrange()
-  reaper.Undo_EndBlock("Add Take Markers on transients (>" .. min_sep_ms .. "ms)", -1)
+  reaper.Undo_EndBlock("Add Take Markers on transients (>" .. min_sep_ms .. "ms, gap " .. min_gap_ms .. "ms)", -1)
 
   return true, string.format("Listo: %d take marker(s) en %d ítem(s).", total_added, items_ok)
 end
@@ -205,7 +224,7 @@ end
 -- INTERFAZ GRAFICA MODERNA (GFX)
 -- ============================================================================
 local function main()
-  local win_w, win_h = 400, 385
+  local win_w, win_h = 400, 433
   local _, _, scr_w, scr_h = reaper.my_getViewport(0, 0, 0, 0, 0, 0, 0, 0, true)
   gfx.init("Take Markers - Transientes", win_w, win_h, 0, (scr_w - win_w) / 2, (scr_h - win_h) / 2)
 
@@ -213,6 +232,7 @@ local function main()
   local s_sep  = reaper.GetExtState(EXT_SECTION, "min_sep")
   local s_thr  = reaper.GetExtState(EXT_SECTION, "thresh_db")
   local s_hold = reaper.GetExtState(EXT_SECTION, "min_hold")
+  local s_gap  = reaper.GetExtState(EXT_SECTION, "min_gap")
   local s_win  = reaper.GetExtState(EXT_SECTION, "win_ms")
   local s_clr  = reaper.GetExtState(EXT_SECTION, "clear_old")
 
@@ -236,15 +256,21 @@ local function main()
       x = 24, y = 166, w = 352, h = 38
     },
     {
+      label = "Silencio mín. (release)",
+      unit  = "ms",
+      text  = (s_gap ~= "") and s_gap or DEF_GAP_MS,
+      x = 24, y = 214, w = 352, h = 38
+    },
+    {
       label = "Ventana de análisis",
       unit  = "ms",
       text  = (s_win ~= "") and s_win or DEF_WIN_MS,
-      x = 24, y = 214, w = 352, h = 38
+      x = 24, y = 262, w = 352, h = 38
     }
   }
 
   local clear_old      = (s_clr ~= "0")
-  local active_field   = 2 -- Inicia en Umbral (dB), el que mas se ajusta
+  local active_field   = 4 -- Inicia en Silencio min. (ms)
   local last_mouse_cap = 0
   local status_msg     = ""
   local status_is_err  = false
@@ -266,18 +292,23 @@ local function main()
     local sep_val  = parse_val(fields[1].text)
     local thr_val  = parse_val(fields[2].text)
     local hold_val = parse_val(fields[3].text)
-    local win_val  = parse_val(fields[4].text)
+    local gap_val  = parse_val(fields[4].text)
+    local win_val  = parse_val(fields[5].text)
 
     if not sep_val or sep_val < 0 then
       status_msg, status_is_err = "Separación mín. inválida (usar >= 0).", true
       return
     end
     if not thr_val or thr_val > 0 then
-      status_msg, status_is_err = "Umbral inválido (usar dB <= 0, ej: -24).", true
+      status_msg, status_is_err = "Umbral inválido (usar dB <= 0, ej: -20).", true
       return
     end
     if not hold_val or hold_val <= 0 then
       status_msg, status_is_err = "Hold mín. inválido (usar > 0 ms).", true
+      return
+    end
+    if not gap_val or gap_val < 0 then
+      status_msg, status_is_err = "Silencio mín. inválido (usar >= 0 ms).", true
       return
     end
     if not win_val or win_val <= 0 then
@@ -289,10 +320,11 @@ local function main()
     reaper.SetExtState(EXT_SECTION, "min_sep",   tostring(sep_val),  true)
     reaper.SetExtState(EXT_SECTION, "thresh_db", tostring(thr_val),  true)
     reaper.SetExtState(EXT_SECTION, "min_hold",  tostring(hold_val), true)
+    reaper.SetExtState(EXT_SECTION, "min_gap",   tostring(gap_val),  true)
     reaper.SetExtState(EXT_SECTION, "win_ms",    tostring(win_val),  true)
     reaper.SetExtState(EXT_SECTION, "clear_old", clear_old and "1" or "0", true)
 
-    local ok, msg = procesar_items(sep_val, thr_val, hold_val, win_val, clear_old)
+    local ok, msg = procesar_items(sep_val, thr_val, hold_val, gap_val, win_val, clear_old)
     status_msg = msg
     status_is_err = not ok
   end
@@ -380,7 +412,7 @@ local function main()
     end
 
     -- Checkbox redondeado: Borrar take markers previos
-    local chk_x, chk_y, chk_w, chk_h = 24, 266, 352, 26
+    local chk_x, chk_y, chk_w, chk_h = 24, 314, 352, 26
     if clicked and point_in_rect(mx, my, chk_x, chk_y, chk_w, chk_h) then
       clear_old = not clear_old
     end
@@ -405,12 +437,12 @@ local function main()
     gfx.setfont(7, "Segoe UI", 12)
     if status_msg ~= "" then
       set_color(status_is_err and COL_ERROR or COL_SUCCESS)
-      gfx.x, gfx.y = 24, 298
+      gfx.x, gfx.y = 24, 346
       gfx.drawstr(status_msg)
     end
 
     -- Botones inferiores
-    local btn_y, btn_h = 328, 36
+    local btn_y, btn_h = 376, 36
     local cancel_x, cancel_w = 24, 140
     local ok_x, ok_w = 180, 196
 
