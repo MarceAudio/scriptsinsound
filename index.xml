@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="50a59a08cd9253789cbee1a8291eca0636369eb0">
+<index version="1" name="scriptsinsound" commit="cf1140bdb75b480c3945e66588d33bed0f1c56c4">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -68,7 +68,7 @@ Requiere la extension SWS (2.12.1 o superior).]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/b4d1e02f9fb48842760d64487db120968b91cbdd/Items/Items%20Dynamic%20Range%20Adjustment.lua</source>
       </version>
     </reapack>
-    <reapack name="Sync take markers.lua" type="script" desc="Align items by closest Take Marker (Split + 1-to-1 + Delete short remnants)">
+    <reapack name="Sync take markers.lua" type="script" desc="Align items by closest Take Marker (Split + 1-to-1 + Max distance + Cleanup)">
       <version name="2.0" author="MarceAudio" time="2026-12-17T13:22:27Z">
         <changelog><![CDATA[Corta (split) el item destino en cada take marker visible y mueve cada segmento
 emparejado al take marker de referencia mas cercano (1 a 1, sin superponer).
@@ -86,6 +86,12 @@ Elimina automaticamente los pedacitos cortitos sobrantes que generan superposici
 El item/track de referencia queda intacto siempre.
 Elimina automaticamente los pedacitos cortitos sobrantes que generan superposiciones/ruido.]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/50a59a08cd9253789cbee1a8291eca0636369eb0/Items/Sync%20take%20markers.lua</source>
+      </version>
+      <version name="2.3" author="MarceAudio" time="2026-12-17T15:42:54Z">
+        <changelog><![CDATA[Corrige saltos lejanos agregando MAX_ALIGN_DIST_SEC (1.5 s por defecto).
+Permite seleccionar 2 o mas items: el track superior queda fijo como referencia y los demas se alinean.
+Corrige la limpieza de segmentos cortos (< MIN_ITEM_LEN_SEC) tras SplitMediaItem.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/cf1140bdb75b480c3945e66588d33bed0f1c56c4/Items/Sync%20take%20markers.lua</source>
       </version>
     </reapack>
   </category>
