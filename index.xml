@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="b0af35e7ae6744949c080105b0327bbed8ae0041">
+<index version="1" name="scriptsinsound" commit="50a59a08cd9253789cbee1a8291eca0636369eb0">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -80,6 +80,12 @@ El item/track de referencia queda siempre intacto.]]></changelog>
 El item/track de referencia queda intacto siempre.
 Elimina automaticamente los pedacitos cortitos sobrantes que generan superposiciones/ruido.]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/b0af35e7ae6744949c080105b0327bbed8ae0041/Items/Sync%20take%20markers.lua</source>
+      </version>
+      <version name="2.2" author="MarceAudio" time="2026-12-17T15:24:51Z">
+        <changelog><![CDATA[Corta (split) el item destino en sus Take Markers y alinea 1 a 1 por menor distancia.
+El item/track de referencia queda intacto siempre.
+Elimina automaticamente los pedacitos cortitos sobrantes que generan superposiciones/ruido.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/50a59a08cd9253789cbee1a8291eca0636369eb0/Items/Sync%20take%20markers.lua</source>
       </version>
     </reapack>
   </category>
