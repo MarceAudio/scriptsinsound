@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="f32c3aa5c70dbf67936497d087b8eaa81202bc64">
+<index version="1" name="scriptsinsound" commit="9dc6ae0465689758d91d198e8ddbc7ef035aa038">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -34,7 +34,7 @@ para que encaje justo dentro de la región, manteniendo fijo el inicio.]]></chan
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/1d2b3aafe68c21d606040a9fb590b4a45373bbc6/Items/Auto-fit%20items%20to%20region%20lenght.lua</source>
       </version>
     </reapack>
-    <reapack name="Generate take markers for sync.lua" type="script" desc="Add Take Markers on transients (Modern Dark GUI + Silence Gap / Release)">
+    <reapack name="Generate take markers for sync.lua" type="script" desc="Add Take Markers on transients (Modern Dark GUI + Silence Gap + Pre-roll)">
       <version name="2.1" author="MarceAudio" time="2026-12-17T13:21:53Z">
         <changelog><![CDATA[Interfaz grafica oscura y redondeada (gfx) para afinar umbrales en tiempo real.
 Guarda automaticamente los ultimos valores usados (ExtState).
@@ -46,6 +46,12 @@ Exige separacion minima configurable entre take markers y filtra respiraciones/c
 1 solo take marker por frase/globito de waveform e ignorar micro-pausas internas.
 Mantiene la interfaz grafica oscura y redondeada (gfx) con memoria ExtState.]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/f32c3aa5c70dbf67936497d087b8eaa81202bc64/Items/Generate%20take%20markers%20for%20sync.lua</source>
+      </version>
+      <version name="2.3" author="MarceAudio" time="2026-12-17T14:08:33Z">
+        <changelog><![CDATA[Agrega el parametro "Pre-roll (ms)" (por defecto 20 ms) para desplazar los take markers
+hacia la izquierda del filo de la transiente.
+Mantiene Silencio min. (release/rearmado), memoria ExtState y GUI oscura redondeada.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/9dc6ae0465689758d91d198e8ddbc7ef035aa038/Items/Generate%20take%20markers%20for%20sync.lua</source>
       </version>
     </reapack>
     <reapack name="Items Dynamic Range Adjustment.lua" type="script" desc="Items Dynamic Range Adjustment">
