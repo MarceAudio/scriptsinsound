@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="ddde6eeaff662e48e0404d1f3c3150421dbbe154">
+<index version="1" name="scriptsinsound" commit="0780bc3949106ef482b256dbc6c434e96289d9ab">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -54,6 +54,14 @@ Requiere la extension SWS (2.12.1 o superior).]]></changelog>
 Nueva interfaz grafica moderna dibujada con gfx (modo oscuro, bordes redondeados y atajos de teclado).
 Requiere la extension SWS (2.12.1 o superior).]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/b4d1e02f9fb48842760d64487db120968b91cbdd/Items/Items%20Dynamic%20Range%20Adjustment.lua</source>
+      </version>
+    </reapack>
+    <reapack name="Sync take markers.lua" type="script" desc="Split and Align items by closest Take Marker (1-to-1, no stretch)">
+      <version name="2.0" author="MarceAudio" time="2026-12-17T13:22:27Z">
+        <changelog><![CDATA[Corta (split) el item destino en cada take marker visible y mueve cada segmento
+emparejado al take marker de referencia mas cercano (1 a 1, sin superponer).
+El item/track de referencia queda siempre intacto.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/0d270a95e6b313efa9b8fe830d4921291adaec39/Items/Sync%20take%20markers.lua</source>
       </version>
     </reapack>
   </category>
