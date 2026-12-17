@@ -1,10 +1,10 @@
--- @description Add Take Markers on transients (Modern Dark GUI + Silence Gap / Release)
+-- @description Add Take Markers on transients (Modern Dark GUI + Silence Gap + Pre-roll)
 -- @author MarceAudio
--- @version 2.2
+-- @version 2.3
 -- @changelog
---   Agrega el parametro "Silencio min. (ms)" (release/rearmado) para colocar
---   1 solo take marker por frase/globito de waveform e ignorar micro-pausas internas.
---   Mantiene la interfaz grafica oscura y redondeada (gfx) con memoria ExtState.
+--   Agrega el parametro "Pre-roll (ms)" (por defecto 20 ms) para desplazar los take markers
+--   hacia la izquierda del filo de la transiente.
+--   Mantiene Silencio min. (release/rearmado), memoria ExtState y GUI oscura redondeada.
 
 -- ============================================================================
 -- CONFIGURACION GENERAL
@@ -14,11 +14,12 @@ local MARKER_NAME      = ""       -- Nombre opcional ("" = sin texto, mas limpio
 local MARKER_COLOR_HEX = 0x38BDF8 -- Celeste (nil = color por defecto de REAPER)
 
 -- Valores por defecto
-local DEF_SEP_MS   = "250"
-local DEF_THR_DB   = "-20.0"
-local DEF_HOLD_MS  = "30.0"
-local DEF_GAP_MS   = "150.0"
-local DEF_WIN_MS   = "5.0"
+local DEF_SEP_MS     = "250"
+local DEF_THR_DB     = "-20.0"
+local DEF_HOLD_MS    = "30.0"
+local DEF_GAP_MS     = "150.0"
+local DEF_PREROLL_MS = "20"
+local DEF_WIN_MS     = "5.0"
 
 -- ============================================================================
 -- UTILIDADES
@@ -149,7 +150,7 @@ local function detect_valid_transients(item, take, thresh_amp, min_sep_ms, min_h
         end
       else
         if in_sound then
-          -- Ya estabamos dentro de un globito/frase: exigir silencio sostenido para rearmar
+          -- Dentro de un globito/frase: exigir silencio sostenido para rearmar
           below_count = below_count + 1
           if below_count >= min_gap_windows then
             in_sound = false
@@ -158,7 +159,7 @@ local function detect_valid_transients(item, take, thresh_amp, min_sep_ms, min_h
             candidate_time = nil
           end
         else
-          -- Aun no habia superado min_hold_windows (era un click/pop aislado): resetear
+          -- Aun no superaba min_hold_windows (click/pop aislado): resetear
           above_count = 0
           candidate_time = nil
         end
@@ -172,7 +173,7 @@ local function detect_valid_transients(item, take, thresh_amp, min_sep_ms, min_h
   return transients
 end
 
-local function procesar_items(min_sep_ms, thresh_db, min_hold_ms, min_gap_ms, window_ms, clear_old)
+local function procesar_items(min_sep_ms, thresh_db, min_hold_ms, min_gap_ms, preroll_ms, window_ms, clear_old)
   local sel_count = reaper.CountSelectedMediaItems(0)
   if sel_count == 0 then
     return false, "Seleccioná al menos un ítem de audio en REAPER."
@@ -180,6 +181,7 @@ local function procesar_items(min_sep_ms, thresh_db, min_hold_ms, min_gap_ms, wi
 
   local thresh_amp   = db_to_amp(thresh_db)
   local marker_color = hex_to_take_marker_color(MARKER_COLOR_HEX)
+  local preroll_sec  = preroll_ms / 1000.0
   local total_added  = 0
   local items_ok     = 0
 
@@ -205,7 +207,8 @@ local function procesar_items(min_sep_ms, thresh_db, min_hold_ms, min_gap_ms, wi
       )
 
       for _, rel_t in ipairs(transients) do
-        local src_pos = start_offs + (rel_t * playrate)
+        local adjusted_rel_t = math.max(0.0, rel_t - preroll_sec)
+        local src_pos = start_offs + (adjusted_rel_t * playrate)
         reaper.SetTakeMarker(take, -1, MARKER_NAME, src_pos, marker_color)
         total_added = total_added + 1
       end
@@ -215,7 +218,10 @@ local function procesar_items(min_sep_ms, thresh_db, min_hold_ms, min_gap_ms, wi
 
   reaper.PreventUIRefresh(-1)
   reaper.UpdateArrange()
-  reaper.Undo_EndBlock("Add Take Markers on transients (>" .. min_sep_ms .. "ms, gap " .. min_gap_ms .. "ms)", -1)
+  reaper.Undo_EndBlock(
+    "Add Take Markers (>" .. min_sep_ms .. "ms, gap " .. min_gap_ms .. "ms, pre-roll " .. preroll_ms .. "ms)",
+    -1
+  )
 
   return true, string.format("Listo: %d take marker(s) en %d ítem(s).", total_added, items_ok)
 end
@@ -224,17 +230,18 @@ end
 -- INTERFAZ GRAFICA MODERNA (GFX)
 -- ============================================================================
 local function main()
-  local win_w, win_h = 400, 433
+  local win_w, win_h = 400, 481
   local _, _, scr_w, scr_h = reaper.my_getViewport(0, 0, 0, 0, 0, 0, 0, 0, true)
   gfx.init("Take Markers - Transientes", win_w, win_h, 0, (scr_w - win_w) / 2, (scr_h - win_h) / 2)
 
   -- Cargar ultimos valores guardados
-  local s_sep  = reaper.GetExtState(EXT_SECTION, "min_sep")
-  local s_thr  = reaper.GetExtState(EXT_SECTION, "thresh_db")
-  local s_hold = reaper.GetExtState(EXT_SECTION, "min_hold")
-  local s_gap  = reaper.GetExtState(EXT_SECTION, "min_gap")
-  local s_win  = reaper.GetExtState(EXT_SECTION, "win_ms")
-  local s_clr  = reaper.GetExtState(EXT_SECTION, "clear_old")
+  local s_sep     = reaper.GetExtState(EXT_SECTION, "min_sep")
+  local s_thr     = reaper.GetExtState(EXT_SECTION, "thresh_db")
+  local s_hold    = reaper.GetExtState(EXT_SECTION, "min_hold")
+  local s_gap     = reaper.GetExtState(EXT_SECTION, "min_gap")
+  local s_preroll = reaper.GetExtState(EXT_SECTION, "preroll_ms")
+  local s_win     = reaper.GetExtState(EXT_SECTION, "win_ms")
+  local s_clr     = reaper.GetExtState(EXT_SECTION, "clear_old")
 
   local fields = {
     {
@@ -262,15 +269,21 @@ local function main()
       x = 24, y = 214, w = 352, h = 38
     },
     {
+      label = "Pre-roll (izquierda)",
+      unit  = "ms",
+      text  = (s_preroll ~= "") and s_preroll or DEF_PREROLL_MS,
+      x = 24, y = 262, w = 352, h = 38
+    },
+    {
       label = "Ventana de análisis",
       unit  = "ms",
       text  = (s_win ~= "") and s_win or DEF_WIN_MS,
-      x = 24, y = 262, w = 352, h = 38
+      x = 24, y = 310, w = 352, h = 38
     }
   }
 
   local clear_old      = (s_clr ~= "0")
-  local active_field   = 4 -- Inicia en Silencio min. (ms)
+  local active_field   = 5 -- Inicia en Pre-roll (ms)
   local last_mouse_cap = 0
   local status_msg     = ""
   local status_is_err  = false
@@ -289,11 +302,12 @@ local function main()
   local COL_ERROR       = 0xF87171
 
   local function ejecutar()
-    local sep_val  = parse_val(fields[1].text)
-    local thr_val  = parse_val(fields[2].text)
-    local hold_val = parse_val(fields[3].text)
-    local gap_val  = parse_val(fields[4].text)
-    local win_val  = parse_val(fields[5].text)
+    local sep_val     = parse_val(fields[1].text)
+    local thr_val     = parse_val(fields[2].text)
+    local hold_val    = parse_val(fields[3].text)
+    local gap_val     = parse_val(fields[4].text)
+    local preroll_val = parse_val(fields[5].text)
+    local win_val     = parse_val(fields[6].text)
 
     if not sep_val or sep_val < 0 then
       status_msg, status_is_err = "Separación mín. inválida (usar >= 0).", true
@@ -311,20 +325,25 @@ local function main()
       status_msg, status_is_err = "Silencio mín. inválido (usar >= 0 ms).", true
       return
     end
+    if not preroll_val or preroll_val < 0 then
+      status_msg, status_is_err = "Pre-roll inválido (usar >= 0 ms).", true
+      return
+    end
     if not win_val or win_val <= 0 then
       status_msg, status_is_err = "Ventana inválida (usar > 0 ms).", true
       return
     end
 
     -- Guardar configuracion
-    reaper.SetExtState(EXT_SECTION, "min_sep",   tostring(sep_val),  true)
-    reaper.SetExtState(EXT_SECTION, "thresh_db", tostring(thr_val),  true)
-    reaper.SetExtState(EXT_SECTION, "min_hold",  tostring(hold_val), true)
-    reaper.SetExtState(EXT_SECTION, "min_gap",   tostring(gap_val),  true)
-    reaper.SetExtState(EXT_SECTION, "win_ms",    tostring(win_val),  true)
-    reaper.SetExtState(EXT_SECTION, "clear_old", clear_old and "1" or "0", true)
+    reaper.SetExtState(EXT_SECTION, "min_sep",    tostring(sep_val),     true)
+    reaper.SetExtState(EXT_SECTION, "thresh_db",  tostring(thr_val),     true)
+    reaper.SetExtState(EXT_SECTION, "min_hold",   tostring(hold_val),    true)
+    reaper.SetExtState(EXT_SECTION, "min_gap",    tostring(gap_val),     true)
+    reaper.SetExtState(EXT_SECTION, "preroll_ms", tostring(preroll_val), true)
+    reaper.SetExtState(EXT_SECTION, "win_ms",     tostring(win_val),     true)
+    reaper.SetExtState(EXT_SECTION, "clear_old",  clear_old and "1" or "0", true)
 
-    local ok, msg = procesar_items(sep_val, thr_val, hold_val, gap_val, win_val, clear_old)
+    local ok, msg = procesar_items(sep_val, thr_val, hold_val, gap_val, preroll_val, win_val, clear_old)
     status_msg = msg
     status_is_err = not ok
   end
@@ -412,7 +431,7 @@ local function main()
     end
 
     -- Checkbox redondeado: Borrar take markers previos
-    local chk_x, chk_y, chk_w, chk_h = 24, 314, 352, 26
+    local chk_x, chk_y, chk_w, chk_h = 24, 362, 352, 26
     if clicked and point_in_rect(mx, my, chk_x, chk_y, chk_w, chk_h) then
       clear_old = not clear_old
     end
@@ -437,12 +456,12 @@ local function main()
     gfx.setfont(7, "Segoe UI", 12)
     if status_msg ~= "" then
       set_color(status_is_err and COL_ERROR or COL_SUCCESS)
-      gfx.x, gfx.y = 24, 346
+      gfx.x, gfx.y = 24, 394
       gfx.drawstr(status_msg)
     end
 
     -- Botones inferiores
-    local btn_y, btn_h = 376, 36
+    local btn_y, btn_h = 424, 36
     local cancel_x, cancel_w = 24, 140
     local ok_x, ok_w = 180, 196
 
