@@ -243,3 +243,27 @@ local function main()
 
     -- Guardar todos los items originales antes de cortar para no reprocesar los nuevos trozos
     local dst_items = {}
+    local dst_item_count = reaper.CountTrackMediaItems(dst_track)
+    for i = 0, dst_item_count - 1 do
+      dst_items[#dst_items + 1] = reaper.GetTrackMediaItem(dst_track, i)
+    end
+
+    for _, dst_item in ipairs(dst_items) do
+      align_item_by_split(dst_item, ref_abs)
+    end
+
+  else
+    reaper.PreventUIRefresh(-1)
+    reaper.ShowMessageBox(
+      "Seleccioná:\n• 2 ítems (uno en el track de referencia arriba y otro debajo), o\n• 2 tracks (el de arriba como referencia y el de abajo para alinear).",
+      "Selección inválida", 0
+    )
+    return
+  end
+
+  reaper.PreventUIRefresh(-1)
+  reaper.UpdateArrange()
+  reaper.Undo_EndBlock("Align items by closest Take Marker (Split + Cleanup)", -1)
+end
+
+main()
