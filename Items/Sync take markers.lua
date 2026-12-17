@@ -1,6 +1,6 @@
 -- @description Align items by closest Take Marker (Split + 1-to-1 + Delete short remnants)
 -- @author MarceAudio
--- @version 2.1
+-- @version 2.2
 -- @changelog
 --   Corta (split) el item destino en sus Take Markers y alinea 1 a 1 por menor distancia.
 --   El item/track de referencia queda intacto siempre.
