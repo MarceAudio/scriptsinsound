@@ -2,13 +2,10 @@
 -- @author MarceAudio
 -- @version 2.0
 -- @changelog
---   Corta (split) el item destino en cada take marker visible y mueve cada segmento
---   emparejado al take marker de referencia mas cercano (1 a 1, sin superponer).
---   El item/track de referencia queda siempre intacto.
+--    Corta (split) el item destino en cada take marker visible y mueve cada segmento
+--    emparejado al take marker de referencia mas cercano (1 a 1, sin superponer).
+--    El item/track de referencia queda siempre intacto.
 
--- ============================================================================
--- UTILIDADES
--- ============================================================================
 local function get_track_number(item)
   local tr = reaper.GetMediaItem_Track(item)
   if not tr then return -1 end
