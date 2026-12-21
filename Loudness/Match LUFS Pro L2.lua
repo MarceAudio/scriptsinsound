@@ -1,4 +1,4 @@
--- @description Match selected items' LUFS to enUS reference using measured VO LOC output and Pro-L 2 Gain automation
+-- @description Match LUFS Pro L2
 -- @author Pato
 -- @version 10.9.4
 -- @changelog
