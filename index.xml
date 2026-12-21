@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="489b932e657f1b33d2068e5156535765a535408f">
+<index version="1" name="scriptsinsound" commit="637beeec2be3eb391647551b0920d1043a7d24ff">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -102,7 +102,7 @@ Corrige la limpieza de segmentos cortos (< MIN_ITEM_LEN_SEC) tras SplitMediaItem
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/66bb45f4a3e7915eb4780f2ec1fe4cdf7e5d451c/Loudness/Compare%20LU%20and%20Render%20filtered%20by%20ContentNavigator.py</source>
       </version>
     </reapack>
-    <reapack name="Match LUFS Pro L2.lua" type="script" desc="Match selected items' LUFS to enUS reference using measured VO LOC output and Pro-L 2 Gain automation">
+    <reapack name="Match LUFS Pro L2.lua" type="script" desc="Match LUFS Pro L2">
       <version name="10.9.4" author="Pato" time="2026-12-21T13:52:42Z">
         <changelog><![CDATA[Measures existing VO LOC output before changing Gain; one render only; correction is not remeasured.
 Applies only the minimum correction needed to reach the nearest tolerance boundary.
