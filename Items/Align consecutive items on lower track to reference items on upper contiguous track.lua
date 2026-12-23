@@ -112,3 +112,22 @@ local function main()
   for i = 1, total_to_align do
     local target_pos = ref_positions[i]
     reaper.SetMediaItemInfo_Value(dst_items[i].item, "D_POSITION", target_pos)
+  end
+
+  reaper.PreventUIRefresh(-1)
+  reaper.UpdateArrange()
+  reaper.Undo_EndBlock("Align lower track items to upper track (grouped refs)", -1)
+
+  -- Avisar solo si las cantidades no coincidieron
+  if #ref_positions ~= #dst_items then
+    reaper.ShowMessageBox(
+      string.format(
+        "Se alinearon %d ítem(s).\n\nAviso: las cantidades no coinciden.\n• Bloques en track superior: %d\n• Ítems en track inferior: %d",
+        total_to_align, #ref_positions, #dst_items
+      ),
+      "Alineación completada con diferencia", 0
+    )
+  end
+end
+
+main()
