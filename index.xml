@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="59f83c83508c25cc0d12ba553066c77576affa09">
+<index version="1" name="scriptsinsound" commit="5d3236e238a030c5b66d66ea7f6c39ae40eae31d">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -307,7 +307,7 @@ Requiere la extension SWS (2.12.1 o superior).]]></changelog>
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 MarceAudio scriptsinsound\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Scripts utiles para trabajar como editor de audio, hechos con IA\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Scripts utiles para el trabajo de editor de audio, hechos con IA\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \f1 <index version="1" name="scriptsinsound">\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 The URL to import in ReaPack is {\field{\*\fldinst{HYPERLINK "https://github.com/cfillion/reapack-repository-template/raw/master/index.xml"}}{\fldrslt{\ul
 https://github.com/{\f1 MarceAudio}/{\f1 scriptsinsound}/raw/master/index.xml
