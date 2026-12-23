@@ -5,14 +5,12 @@
 --   Si en el track superior (referencia) hay dos o mas items pegados sin espacio (con corte),
 --   los interpreta como un solo bloque de referencia usando el inicio del primero.
 
+
 -- ============================================================================
 -- PARAMETROS AJUSTABLES
 -- ============================================================================
 local GAP_TOLERANCE = 0.005 -- Tolerancia en segundos (5 ms) para considerar items pegados
 
--- ============================================================================
--- UTILIDADES
--- ============================================================================
 local function get_sorted_track_items(track)
   local items = {}
   local count = reaper.CountTrackMediaItems(track)
