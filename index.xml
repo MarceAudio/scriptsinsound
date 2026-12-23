@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="scriptsinsound" commit="6ffe4699f9b54a1947c7b5ff69dfff518a30dc47">
+<index version="1" name="scriptsinsound" commit="92391f0a895ec9db08610ac569a2494226b1cd00">
   <category name="Import">
     <reapack name="Import new enUS reference region matching.lua" type="script" desc="Import new enUS reference region matching">
       <version name="1.0" author="MarceAudio" time="2026-12-11T21:08:30Z">
@@ -31,6 +31,11 @@ Asigna color celeste claro al track "enUS reference new".]]></changelog>
         <changelog><![CDATA[Alinea en orden (1 a 1) todos los items del track inferior a la posicion de inicio
 de los items separados del track superior contiguo.]]></changelog>
         <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/6ffe4699f9b54a1947c7b5ff69dfff518a30dc47/Items/Align%20consecutive%20items%20on%20lower%20track%20to%20reference%20items%20on%20upper%20contiguous%20track.lua</source>
+      </version>
+      <version name="1.1" author="MarceAudio" time="2026-12-23T13:39:18Z">
+        <changelog><![CDATA[Si en el track superior (referencia) hay dos o mas items pegados sin espacio (con corte),
+los interpreta como un solo bloque de referencia usando el inicio del primero.]]></changelog>
+        <source main="main">https://github.com/MarceAudio/scriptsinsound/raw/92391f0a895ec9db08610ac569a2494226b1cd00/Items/Align%20consecutive%20items%20on%20lower%20track%20to%20reference%20items%20on%20upper%20contiguous%20track.lua</source>
       </version>
     </reapack>
     <reapack name="Auto-fit items to region lenght.lua" type="script" desc="Auto-fit items to region lenght">
