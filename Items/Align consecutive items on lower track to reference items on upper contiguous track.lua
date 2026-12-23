@@ -1,6 +1,6 @@
 -- @description Align consecutive items on lower track to reference items on upper contiguous track
 -- @author MarceAudio
--- @version 1.1
+-- @version 1.2
 -- @changelog
 --   Si en el track superior (referencia) hay dos o mas items pegados sin espacio (con corte),
 --   los interpreta como un solo bloque de referencia usando el inicio del primero.
